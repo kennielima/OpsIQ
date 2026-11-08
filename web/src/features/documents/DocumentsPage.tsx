@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Upload, Search, ChevronDown, ChevronRight, Check, RotateCcw, Trash2, FileText } from 'lucide-react'
+import { ConfirmModal } from '../../components/ConfirmModal'
 import { documentsApi } from '../../api/documents'
 import { queryKeys } from '../../lib/queryKeys'
 import type { Document, DocumentVisibility } from '../../types/api'
@@ -12,6 +13,7 @@ export function DocumentsPage() {
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [deleteTarget, setDeleteTarget] = useState<Document | null>(null)
+  const [visTarget, setVisTarget] = useState<{ doc: Document; newVis: DocumentVisibility } | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [search, setSearch] = useState('')
@@ -160,7 +162,7 @@ export function DocumentsPage() {
             </thead>
             <tbody>
               {filtered.map(doc => (
-                <DocRow key={doc.id} doc={doc} onVisChange={vis => updateVis({ id: doc.id, visibility: vis })} onDelete={() => setDeleteTarget(doc)} />
+                <DocRow key={doc.id} doc={doc} onVisChange={vis => setVisTarget({ doc, newVis: vis })} onDelete={() => setDeleteTarget(doc)} />
               ))}
             </tbody>
           </table>
@@ -169,7 +171,25 @@ export function DocumentsPage() {
       )}
 
       {deleteTarget && (
-        <DeleteModal doc={deleteTarget} isPending={deleting} onConfirm={() => remove(deleteTarget.id)} onClose={() => setDeleteTarget(null)} />
+        <ConfirmModal
+          title="Delete document?"
+          message={<>This removes <b className="text-ink">"{deleteTarget.fileName}"</b> and everything OpsIQ indexed from it. This can't be undone.</>}
+          confirmLabel="Delete document"
+          isPending={deleting}
+          onConfirm={() => remove(deleteTarget.id)}
+          onClose={() => setDeleteTarget(null)}
+        />
+      )}
+
+      {visTarget && (
+        <ConfirmModal
+          title="Change visibility?"
+          message={<>Set <b className="text-ink">"{visTarget.doc.fileName}"</b> to <b className="text-ink">{visTarget.newVis}</b>?{visTarget.newVis === 'Public' ? ' Public documents can be accessed by your website widget.' : ' Internal documents are only accessible to signed-in users.'}</>}
+          confirmLabel="Confirm"
+          confirmClassName="btn btn-primary btn-sm"
+          onConfirm={() => { updateVis({ id: visTarget.doc.id, visibility: visTarget.newVis }); setVisTarget(null) }}
+          onClose={() => setVisTarget(null)}
+        />
       )}
     </section>
   )
@@ -223,20 +243,3 @@ function DocRow({ doc, onVisChange, onDelete }: { doc: Document; onVisChange: (v
 }
 
 
-function DeleteModal({ doc, isPending, onConfirm, onClose }: { doc: Document; isPending: boolean; onConfirm: () => void; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 bg-ink/45 z-modal grid place-items-center p-6" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-card rounded shadow-pop w-full max-w-[440px] p-6">
-        <h3 className="text-[18px] font-bold flex items-center gap-[10px]">
-          <span className="w-[38px] h-[38px] rounded-[10px] bg-fail-bg text-fail-ink grid place-items-center flex-none"><Trash2 size={20} strokeWidth={2} /></span>
-          Delete document?
-        </h3>
-        <p className="text-body text-ink-2 leading-relaxed mt-3">This removes <b className="text-ink">"{doc.fileName}"</b> and everything OpsIQ indexed from it. This can't be undone.</p>
-        <div className="flex gap-[10px] justify-end mt-[22px]">
-          <button onClick={onClose} className="btn btn-secondary btn-sm">Cancel</button>
-          <button onClick={onConfirm} disabled={isPending} className="btn btn-danger btn-sm"><Trash2 size={16} strokeWidth={1.75} />{isPending ? 'Deleting…' : 'Delete document'}</button>
-        </div>
-      </div>
-    </div>
-  )
-}

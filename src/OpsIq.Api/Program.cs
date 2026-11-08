@@ -49,11 +49,12 @@ builder.Services.AddScoped<IVectorSearchStore, PgVectorSearchStore>();
 builder.Services.AddScoped<RagService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
-// builder.Services.ConfigureApplicationCookie(opts =>
-//   {
-//       opts.ExpireTimeSpan = TimeSpan.FromHours(8);
-//       opts.SlidingExpiration = true;
-//   });
+
+builder.Services.ConfigureApplicationCookie(opts =>
+  {
+      opts.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+      opts.SlidingExpiration = true;
+  });
 
 builder.Services.AddRateLimiter(options =>
 

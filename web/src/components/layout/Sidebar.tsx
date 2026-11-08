@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useAuth, useClearAuth } from '../../hooks/useAuth'
 import { authApi } from '../../api/auth'
+import { ConfirmModal } from '../ConfirmModal'
 
 const NAV = [
   { label: 'Ask',       to: '/ask',       Icon: MessageSquare },
@@ -126,16 +127,13 @@ export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
       </div>
 
       {confirmLogout && (
-        <div className="fixed inset-0 bg-ink/45 z-modal grid place-items-center p-6" onClick={e => { if (e.target === e.currentTarget) setConfirmLogout(false) }}>
-          <div className="bg-card rounded shadow-pop w-full max-w-[380px] p-6">
-            <h3 className="text-[17px] font-bold text-ink">Sign out?</h3>
-            <p className="text-body text-ink-2 mt-2">Are you sure you want to log out?</p>
-            <div className="flex justify-end gap-[10px] mt-6">
-              <button onClick={() => setConfirmLogout(false)} className="btn btn-secondary btn-sm">Cancel</button>
-              <button onClick={handleLogout} className="btn btn-sm bg-[#B91C1C] text-white hover:bg-[#991B1B] border-transparent">Sign out</button>
-            </div>
-          </div>
-        </div>
+        <ConfirmModal
+          title="Sign out?"
+          message="Are you sure you want to log out?"
+          confirmLabel="Sign out"
+          onConfirm={handleLogout}
+          onClose={() => setConfirmLogout(false)}
+        />
       )}
     </aside>
   )

@@ -37,7 +37,10 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     clearTimeout(timeout)
   }
 
-  if (response.status === 401) throw new HttpError(401, 'Unauthorized')
+  if (response.status === 401) {
+    window.location.replace('/login')
+    throw new HttpError(401, 'Unauthorized')
+  }
   if (response.status === 403) throw new HttpError(403, 'Forbidden')
   if (response.status === 429) throw new HttpError(429, 'Too many requests, try again shortly.')
 

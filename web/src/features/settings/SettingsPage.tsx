@@ -7,6 +7,7 @@ import { settingsApi } from '../../api/settings'
 import { queryKeys } from '../../lib/queryKeys'
 import { addTeamMemberSchema, addOriginSchema, type AddTeamMemberInput, type AddOriginInput } from '../../lib/schemas'
 import type { CreateWidgetKeyResponse, TeamMember } from '../../types/api'
+import { ConfirmModal } from '../../components/ConfirmModal'
 
 export function SettingsPage() {
   const [newKey, setNewKey] = useState<CreateWidgetKeyResponse | null>(null)
@@ -56,29 +57,6 @@ function SectionCard({ icon, title, desc, action, children }: {
   )
 }
 
-function ConfirmModal({ title, message, confirmLabel = 'Confirm', isPending, onConfirm, onClose }: {
-  title: string
-  message: string
-  confirmLabel?: string
-  isPending?: boolean
-  onConfirm: () => void
-  onClose: () => void
-}) {
-  return (
-    <div className="fixed inset-0 bg-ink/45 z-modal grid place-items-center p-6" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="bg-card rounded shadow-pop w-full max-w-[400px] p-6">
-        <h3 className="text-[17px] font-bold text-ink">{title}</h3>
-        <p className="text-body text-ink-2 mt-2 leading-relaxed">{message}</p>
-        <div className="flex justify-end gap-[10px] mt-6">
-          <button onClick={onClose} className="btn btn-secondary btn-sm">Cancel</button>
-          <button onClick={onConfirm} disabled={isPending} className="btn btn-sm bg-[#B91C1C] text-white hover:bg-[#991B1B] border-transparent">
-            {isPending ? 'Removing…' : confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 function WidgetKeysSection({ onKeyCreated }: { onKeyCreated: (k: CreateWidgetKeyResponse) => void }) {
   const qc = useQueryClient()
