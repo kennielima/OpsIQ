@@ -19,11 +19,12 @@ public class RagService
     public async Task<(string answer, ScoredChunk[] chunks)> AnswerQuestionAsync(string question, Guid tenantId, bool publicOnly)
     {
         var chunks = await _vectorSearch.VectorSearch(question, tenantId, publicOnly);
-        _logger.LogInformation("Top score: {Score}",  chunks.Length > 0 ? chunks[0].Score : (float?)null);
-        if (chunks.Length == 0 || chunks[0].Score > 0.75f)
+        _logger.LogInformation("Top score: {Score}", chunks.Length > 0 ? chunks[0].Score : (float?)null);
+        if (chunks.Length == 0 || chunks[0].Score > 0.70f)
             return ("I don't have information on that in the documents.", []);
 
-        var chunkText = string.Join("\n---\n", chunks.Select(c => c.Chunk.Content));
+        var validChunks = chunks.Where(c => c.Score <= 0.70f).ToArray();
+        var chunkText = string.Join("\n---\n", validChunks.Select(c => c.Chunk.Content));
 
         var prompt = $"""
         You are a policy assistant. Use ONLY the chunks below to answer.
@@ -33,6 +34,6 @@ public class RagService
         """;
         // If the chunks don't contain the answer, say 'I don't have information on that.
         var answer = await _completion.CompleteAsync(prompt);
-        return (answer, chunks);
+        return (answer, validChunks.ToArray());
     }
 }

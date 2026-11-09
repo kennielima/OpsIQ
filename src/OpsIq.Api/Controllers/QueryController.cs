@@ -91,7 +91,8 @@ public class QueryController : ControllerBase
                 documentId = c.Chunk.DocumentId,
                 content = c.Chunk.Content,
                 rank = i,
-                Score = c.Score
+                Score = c.Score,
+                documentTitle = _context.Documents.FirstOrDefault(d => d.Id == c.Chunk.DocumentId && !d.IsDeleted)?.FileName
             })
         });
     }

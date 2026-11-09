@@ -5,6 +5,7 @@ import { conversationsApi } from '../../api/conversations'
 import { queryKeys } from '../../lib/queryKeys'
 import { useNavigate } from '@tanstack/react-router'
 import type { ConversationDetail } from '../../types/api'
+import { AlertBox } from '../../components/AlertBox'
 
 export function HistoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -147,15 +148,9 @@ function HistoryDetail({ detail, onAskAgain }: { detail: ConversationDetail; onA
           )}
         </>
       ) : (
-        <div className="flex gap-4 items-start">
-          <div className="w-10 h-10 rounded-[10px] bg-warn-bg text-warn-ink grid place-items-center flex-none">
-            <AlertTriangle size={22} strokeWidth={2} />
-          </div>
-          <div>
-            <h3 className="text-[17px] font-bold">No answer found</h3>
-            <p className="text-body text-ink-2 mt-[6px] leading-relaxed">Nothing in the workspace's documents was close enough to cite, so OpsIQ declined to answer rather than guess.</p>
-          </div>
-        </div>
+        <AlertBox icon={<AlertTriangle size={22} strokeWidth={2} />} title="No answer found">
+          Nothing in the workspace's documents was close enough to cite, so OpsIQ declined to answer rather than guess.
+        </AlertBox>
       )}
 
       <div className="mt-7 pt-5 border-t border-line-soft flex">

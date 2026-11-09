@@ -10,6 +10,7 @@ import {
 import { queryApi } from '../../api/query'
 import { HttpError } from '../../api/client'
 import type { QueryResponse, Citation } from '../../types/api'
+import { AlertBox } from '../../components/AlertBox'
 
 const MAX_CHARS = 500
 
@@ -86,17 +87,9 @@ export function AskPage() {
       {/* Rate limit */}
       {state === 'ratelimit' && (
         <div className="card mt-5 p-[26px]">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-[10px] bg-warn-bg text-warn-ink grid place-items-center flex-none shrink-0">
-              <Timer size={22} strokeWidth={2} />
-            </div>
-            <div>
-              <h3 className="text-[17px] font-bold text-ink">Too many requests. Try again in a minute.</h3>
-              <p className="text-body text-ink-2 mt-[6px] leading-relaxed">
-                You've sent several questions in a short time. Nothing was lost, your documents and history are unaffected.
-              </p>
-            </div>
-          </div>
+          <AlertBox icon={<Timer size={22} strokeWidth={2} />} title="Too many requests. Try again in a minute.">
+            You've sent several questions in a short time. Nothing was lost, your documents and history are unaffected.
+          </AlertBox>
         </div>
       )}
 
@@ -143,40 +136,29 @@ export function AskPage() {
       {state === 'noanswer' && (
         <div className="mt-5">
           <div className="card p-[26px]">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-[10px] bg-warn-bg text-warn-ink grid place-items-center flex-none shrink-0">
-                <AlertTriangle size={22} strokeWidth={2} />
+            <AlertBox icon={<AlertTriangle size={22} strokeWidth={2} />} title="I couldn't find this in your documents">
+              <p>Nothing in your documents was close enough to cite, so OpsIQ won't guess. A confident but unsourced answer is exactly what this tool is built to avoid.</p>
+              <ul className="list-none p-0 m-0 mt-5 flex flex-col gap-[10px]">
+                {[
+                  { icon: <RotateCcw size={15} strokeWidth={1.75} />, text: 'Rephrase using the wording your documents use — for example "representment window" instead of "dispute deadline".' },
+                  { icon: <FileSearch size={15} strokeWidth={1.75} />, text: 'Check the relevant document has finished processing on the Documents page.' },
+                  { icon: <Upload size={15} strokeWidth={1.75} />, text: "If it isn't there yet, ask an admin to upload it." },
+                ].map(({ icon, text }, i) => (
+                  <li key={i} className="flex gap-3 text-[13.5px] text-ink items-start">
+                    <span className="text-ink-2 mt-[2px] flex-none">{icon}</span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-[10px] mt-6 flex-wrap">
+                <Link to="/documents" className="btn btn-primary no-underline">
+                  <FileText size={18} strokeWidth={1.75} />View documents
+                </Link>
+                <button className="btn btn-secondary" onClick={() => document.getElementById('q')?.focus()}>
+                  Rephrase question
+                </button>
               </div>
-              <div className="min-w-0">
-                <h3 className="text-[17px] font-bold text-ink">I couldn't find this in your documents</h3>
-                <p className="text-body text-ink-2 mt-[6px] leading-relaxed">
-                  Nothing in your documents was close enough to cite, so OpsIQ won't guess. A confident but unsourced answer is exactly what this tool is built to avoid.
-                </p>
-
-                <ul className="list-none p-0 m-0 mt-5 flex flex-col gap-[10px]">
-                  {[
-                    { icon: <RotateCcw size={15} strokeWidth={1.75} />, text: 'Rephrase using the wording your documents use — for example "representment window" instead of "dispute deadline".' },
-                    { icon: <FileSearch size={15} strokeWidth={1.75} />, text: 'Check the relevant document has finished processing on the Documents page.' },
-                    { icon: <Upload size={15} strokeWidth={1.75} />, text: "If it isn't there yet, ask an admin to upload it." },
-                  ].map(({ icon, text }, i) => (
-                    <li key={i} className="flex gap-3 text-[13.5px] text-ink items-start">
-                      <span className="text-ink-2 mt-[2px] flex-none">{icon}</span>
-                      {text}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="flex gap-[10px] mt-6 flex-wrap">
-                  <Link to="/documents" className="btn btn-primary no-underline">
-                    <FileText size={18} strokeWidth={1.75} />
-                    View documents
-                  </Link>
-                  <button className="btn btn-secondary" onClick={() => document.getElementById('q')?.focus()}>
-                    Rephrase question
-                  </button>
-                </div>
-              </div>
-            </div>
+            </AlertBox>
           </div>
         </div>
       )}
@@ -245,10 +227,6 @@ function SourcesPanel({ citations, activeCite, srcRefs }: {
     staleTime: 5 * 60 * 1000,
   })
 
-  function docName(documentId: string) {
-    return docs.find(d => d.id === documentId)?.fileName ?? 'Unknown document'
-  }
-
   function snippet(content: string) {
     const trimmed = content.trim()
     return trimmed.length > 180 ? trimmed.slice(0, 180).trimEnd() + '…' : trimmed
@@ -271,7 +249,7 @@ function SourcesPanel({ citations, activeCite, srcRefs }: {
               </div>
               <div className="min-w-0">
                 <p className="font-semibold text-[13.5px] text-ink leading-snug">
-                  {c.documentTitle ?? docName(c.documentId)}
+                  {c.documentTitle}
                 </p>
                 <p className="text-[13px] leading-relaxed text-ink-2 mt-[7px] overflow-hidden" style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>
                   "{c.snippet ?? snippet(c.content)}"
