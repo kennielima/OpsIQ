@@ -5,11 +5,7 @@
 
     if (!apiKey) return;
 
-    let sessionId = localStorage.getItem('opsiq_session');
-    if (!sessionId) {
-        sessionId = crypto.randomUUID();
-        localStorage.setItem('opsiq_session', sessionId);
-    }
+    const sessionId = crypto.randomUUID();
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -46,6 +42,17 @@
                 border-radius: 8px; padding: 8px; cursor: pointer; font-size: 14px;
             }
             #widget-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+            .typing { display: flex; gap: 4px; padding: 8px; align-items: center; }
+            .typing span {
+                width: 8px; height: 8px; background: #aaa; border-radius: 50%;
+                animation: bounce 1.2s infinite;
+            }
+            .typing span:nth-child(2) { animation-delay: 0.2s; }
+            .typing span:nth-child(3) { animation-delay: 0.4s; }
+            @keyframes bounce {
+                0%, 60%, 100% { transform: translateY(0); }
+                30% { transform: translateY(-6px); }
+            }
         </style>
         <button id="widget-btn">💬</button>
         <div id="widget-panel">
@@ -76,6 +83,12 @@
         messages.appendChild(userMsg);
         messages.scrollTop = messages.scrollHeight;
 
+        const typing = document.createElement('div');
+        typing.className = 'typing';
+        typing.innerHTML = '<span></span><span></span><span></span>';
+        messages.appendChild(typing);
+        messages.scrollTop = messages.scrollHeight;
+
         try {
             const res = await fetch(`${apiUrl}/api/widget/query`, {
                 method: 'POST',
@@ -85,6 +98,8 @@
                 },
                 body: JSON.stringify({ question, sessionId })
             });
+
+            typing.remove();
 
             if (!res.ok) {
                 const err = document.createElement('div');
@@ -109,6 +124,8 @@
             }
 
             messages.scrollTop = messages.scrollHeight;
+        } catch {
+            typing.remove();
         } finally {
             submit.disabled = false;
         }

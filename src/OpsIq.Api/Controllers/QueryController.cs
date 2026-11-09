@@ -5,6 +5,7 @@ using OpsIq.Models;
 using OpsIq.Infrastructure.Data;
 using Microsoft.AspNetCore.Identity;
 using OpsIq.Core.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace OpsIq.Controllers;
 
@@ -35,14 +36,24 @@ public class QueryController : ControllerBase
 
         var ragResult = await _ragService.AnswerQuestionAsync(request.Question, Guid.Parse(tenantId), false);
 
-        var conversation = new Conversation
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return Unauthorized("User not found");
+        var sessionId = user.SecurityStamp;
+
+        var conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.SessionId == sessionId && c.TenantId == Guid.Parse(tenantId));
+
+        if (conversation == null)
         {
-            Id = Guid.NewGuid(),
-            TenantId = Guid.Parse(tenantId),
-            UserId = Guid.Parse(userId!),
-            StartedAt = DateTime.UtcNow
-        };
-        _context.Conversations.Add(conversation);
+            conversation = new Conversation
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.Parse(tenantId),
+                UserId = Guid.Parse(userId!),
+                StartedAt = DateTime.UtcNow,
+                SessionId = sessionId,
+            };
+            _context.Conversations.Add(conversation);
+        }
 
         var question = new Message
         {

@@ -35,17 +35,23 @@ public class WidgetController : ControllerBase
         if (dto.Question.Length > 500) return
             BadRequest("Question too long.");
 
+        if (dto.SessionId == null)
+            return BadRequest("SessionId is required.");
+
         var rag = await _ragService.AnswerQuestionAsync(dto.Question, Guid.Parse(tenantId), true);
+        var conversation = await _appDbContext.Conversations.FirstOrDefaultAsync(c => c.SessionId == dto.SessionId && c.TenantId == Guid.Parse(tenantId));
 
-        var conversation = new Conversation
+        if (conversation == null)
         {
-            Id = Guid.NewGuid(),
-            TenantId = Guid.Parse(tenantId),
-            SessionId = dto.SessionId,
-            StartedAt = DateTime.UtcNow
-        };
-        _appDbContext.Conversations.Add(conversation);
-
+            conversation = new Conversation
+            {
+                Id = Guid.NewGuid(),
+                TenantId = Guid.Parse(tenantId),
+                SessionId = dto.SessionId,
+                StartedAt = DateTime.UtcNow
+            };
+            _appDbContext.Conversations.Add(conversation);
+        }
         var question = new Message
         {
             Id = Guid.NewGuid(),
