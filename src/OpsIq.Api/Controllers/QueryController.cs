@@ -40,7 +40,11 @@ public class QueryController : ControllerBase
         if (user == null) return Unauthorized("User not found");
         var sessionId = user.SecurityStamp;
 
-        var conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.SessionId == sessionId && c.TenantId == Guid.Parse(tenantId));
+        // Conversation? conversation = null;
+        // if (request.ConversationId.HasValue) conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
+        var conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
+        if (conversation == null)
+            conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.SessionId == sessionId && c.TenantId == Guid.Parse(tenantId));
 
         if (conversation == null)
         {
@@ -95,6 +99,7 @@ public class QueryController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new
         {
+            conversationId = conversation.Id,
             answer = ragResult.answer,
             citations = ragResult.chunks.Select((c, i) => new
             {
