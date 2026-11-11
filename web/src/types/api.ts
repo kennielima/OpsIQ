@@ -55,9 +55,19 @@ export interface Conversation {
   answerFound: boolean
 }
 
-export interface ConversationDetail extends Conversation {
+export interface ConversationTurn {
+  question: string
   answer: string
+  answerFound: boolean
+  citationCount: number
+  createdAt: string
   citations: Citation[]
+}
+
+export interface ConversationDetail {
+  id: string
+  createdAt: string
+  turns: ConversationTurn[]
 }
 
 export interface WidgetKey {

@@ -4,11 +4,12 @@ import { documentsApi } from '../../api/documents'
 import { queryKeys } from '../../lib/queryKeys'
 import { Link } from '@tanstack/react-router'
 import {
-  Send, CheckCircle, Copy, ThumbsUp, ThumbsDown,
-  AlertTriangle, RotateCcw, FileSearch, Upload, FileText, Timer,
-  ChevronDown, ChevronUp,
+  Send, CheckCircle, Copy,
+  AlertTriangle, FileSearch, FileText, Timer,
+  ChevronDown, ChevronUp, SquarePen,
 } from 'lucide-react'
 import { queryApi } from '../../api/query'
+import { conversationsApi } from '../../api/conversations'
 import { HttpError } from '../../api/client'
 import type { QueryResponse, Citation } from '../../types/api'
 import { AlertBox } from '../../components/AlertBox'
@@ -24,9 +25,37 @@ type Message = {
 export function AskPage() {
   const [question, setQuestion] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
-  const [conversationId, setConversationId] = useState<string | undefined>()
+  const [conversationId, setConversationId] = useState<string | undefined>(() =>
+    sessionStorage.getItem('ask:conversationId') ?? undefined
+  )
   const bottomRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (conversationId) sessionStorage.setItem('ask:conversationId', conversationId)
+    else sessionStorage.removeItem('ask:conversationId')
+  }, [conversationId])
+
+  const { data: savedConvo } = useQuery({
+    queryKey: queryKeys.conversations.detail(conversationId ?? ''),
+    queryFn: () => conversationsApi.get(conversationId!),
+    enabled: !!conversationId && messages.length === 0,
+    staleTime: Infinity,
+  })
+
+  useEffect(() => {
+    if (savedConvo && messages.length === 0) {
+      setMessages(savedConvo.turns.map(t => ({
+        question: t.question,
+        status: t.answerFound ? 'answer' : 'noanswer',
+        result: t.answerFound ? {
+          answer: t.answer,
+          citations: t.citations,
+          conversationId: savedConvo.id,
+        } as QueryResponse : null,
+      })))
+    }
+  }, [savedConvo])
 
   const { mutate: ask, isPending } = useMutation({
     mutationFn: queryApi.ask,
@@ -70,9 +99,19 @@ export function AskPage() {
   return (
     <div className="flex flex-col h-screen">
       {/* Header */}
-      <div className="px-4 pt-6 pb-4 sm:px-10 sm:pt-8 border-b border-line flex-none">
-        <h1 className="text-page-title">Ask</h1>
-        <p className="text-body text-ink-2 mt-1">Ask a question and get an answer drawn only from your workspace's documents, with sources attached.</p>
+      <div className="px-4 pt-6 pb-4 sm:px-10 sm:pt-8 border-b border-line flex-none flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-page-title">Ask</h1>
+          <p className="text-body text-ink-2 mt-1">Ask a question and get an answer drawn only from your workspace's documents, with sources attached.</p>
+        </div>
+        {messages.length > 0 && (
+          <button
+            onClick={() => { setMessages([]); setConversationId(undefined); sessionStorage.removeItem('ask:conversationId') }}
+            className="btn btn-secondary btn-sm flex-none"
+          >
+            <SquarePen size={15} strokeWidth={1.75} />New chat
+          </button>
+        )}
       </div>
 
       {/* Messages */}
@@ -155,7 +194,7 @@ function ChatMessage({ msg }: { msg: Message }) {
       )}
 
       {msg.status === 'ratelimit' && (
-        <div className="card p-5">
+        <div className="card p-5 shadow-[0_1px_4px_rgba(16,24,40,.10),_0_1px_2px_rgba(16,24,40,.06)]">
           <AlertBox icon={<Timer size={20} strokeWidth={2} />} title="Too many requests. Try again in a minute.">
             You've sent several questions in a short time. Nothing was lost.
           </AlertBox>
@@ -163,7 +202,7 @@ function ChatMessage({ msg }: { msg: Message }) {
       )}
 
       {msg.status === 'noanswer' && (
-        <div className="card p-5">
+        <div className="card p-5 shadow-[0_1px_4px_rgba(16,24,40,.10),_0_1px_2px_rgba(16,24,40,.06)]">
           <AlertBox icon={<AlertTriangle size={20} strokeWidth={2} />} title="I couldn't find this in your documents">
             <p>Nothing was close enough to cite. Try rephrasing or check that the document is uploaded and processed.</p>
             <div className="flex gap-[10px] mt-4 flex-wrap">
@@ -176,35 +215,17 @@ function ChatMessage({ msg }: { msg: Message }) {
       )}
 
       {msg.status === 'answer' && msg.result && (
-        <div className="card p-5">
-          <AnswerBody result={msg.result} />
-
-          {msg.result.citations.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-line-soft">
-              <button
-                onClick={() => setShowSources(s => !s)}
-                className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-2 hover:text-ink transition-colors bg-transparent border-none p-0 cursor-pointer"
-              >
-                {showSources ? <ChevronUp size={14} strokeWidth={2} /> : <ChevronDown size={14} strokeWidth={2} />}
-                {showSources ? 'Hide' : 'Show'} {msg.result.citations.length} source{msg.result.citations.length !== 1 ? 's' : ''}
-              </button>
-
-              {showSources && (
-                <div className="grid gap-3 mt-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
-                  {msg.result.citations.map(c => (
-                    <SourceCard key={c.rank} citation={c} />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <AnswerCard result={msg.result} showSources={showSources} onToggleSources={() => setShowSources(s => !s)} />
       )}
     </div>
   )
 }
 
-function AnswerBody({ result }: { result: QueryResponse }) {
+function AnswerCard({ result, showSources, onToggleSources }: {
+  result: QueryResponse
+  showSources: boolean
+  onToggleSources: () => void
+}) {
   const [copied, setCopied] = useState(false)
   const parts = result.answer?.split(/(\[\d+\])/g) ?? []
 
@@ -215,7 +236,7 @@ function AnswerBody({ result }: { result: QueryResponse }) {
   }
 
   return (
-    <>
+    <div className="card p-5 shadow-[0_1px_4px_rgba(16,24,40,.10),_0_1px_2px_rgba(16,24,40,.06)]">
       <span className="inline-flex items-center gap-[7px] text-[12px] font-semibold text-ok-ink bg-ok-bg px-[10px] py-[5px] rounded-full mb-3">
         <CheckCircle size={13} strokeWidth={2} />
         Answer grounded in {result.citations.length} source{result.citations.length !== 1 ? 's' : ''}
@@ -224,22 +245,32 @@ function AnswerBody({ result }: { result: QueryResponse }) {
       <div className="text-answer leading-[1.65] text-ink max-w-[70ch]">
         {parts.map((part, i) => {
           const m = part.match(/^\[(\d+)\]$/)
-          if (m) return (
-            <sup key={i} className="text-accent font-semibold text-[11px] leading-none px-px">[{m[1]}]</sup>
-          )
+          if (m) return <sup key={i} className="text-accent font-semibold text-[11px] leading-none px-px">[{m[1]}]</sup>
           return <span key={i}>{part}</span>
         })}
       </div>
 
       <div className="flex items-center gap-[6px] mt-4 pt-3 border-t border-line-soft">
+        {result.citations.length > 0 && (
+          <button onClick={onToggleSources} className="btn btn-ghost btn-sm">
+            {showSources ? <ChevronUp size={14} strokeWidth={2} /> : <ChevronDown size={14} strokeWidth={2} />}
+            {showSources ? 'Hide' : 'Show'} {result.citations.length} source{result.citations.length !== 1 ? 's' : ''}
+          </button>
+        )}
+        <div className="flex-1" />
         <button onClick={handleCopy} className="btn btn-ghost btn-sm">
           <Copy size={14} strokeWidth={1.75} />{copied ? 'Copied!' : 'Copy'}
         </button>
-        <div className="flex-1" />
-        <button className="btn btn-ghost btn-sm"><ThumbsUp size={14} strokeWidth={1.75} />Helpful</button>
-        <button className="btn btn-ghost btn-sm"><ThumbsDown size={14} strokeWidth={1.75} />Not helpful</button>
       </div>
-    </>
+
+      {showSources && (
+        <div className="grid gap-3 mt-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
+          {result.citations.map(c => (
+            <SourceCard key={c.rank} citation={c} />
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

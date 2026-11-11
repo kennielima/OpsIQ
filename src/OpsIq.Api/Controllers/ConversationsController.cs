@@ -82,59 +82,69 @@ public class ConversationsController : ControllerBase
             .OrderBy(m => m.CreatedAt)
             .ToListAsync();
 
-        var userMsg = messages.FirstOrDefault(m => m.Role == MessageRole.User);
-        var assistantMsg = messages.FirstOrDefault(m => m.Role == MessageRole.Assistant);
+        var assistantMsgIds = messages
+            .Where(m => m.Role == MessageRole.Assistant)
+            .Select(m => m.Id)
+            .ToList();
 
-        var citations = new List<object>();
-        if (assistantMsg != null)
+        var allCitations = await _context.Citations
+            .Where(c => assistantMsgIds.Contains(c.MessageId))
+            .OrderBy(c => c.Rank)
+            .ToListAsync();
+
+        var chunkIds = allCitations.Select(c => c.ChunkId).Distinct().ToList();
+        var chunks = await _context.Chunks
+            .IgnoreQueryFilters()
+            .Where(ch => chunkIds.Contains(ch.Id))
+            .ToListAsync();
+
+        var docIds = chunks.Select(ch => ch.DocumentId).Distinct().ToList();
+        var docs = await _context.Documents
+            .IgnoreQueryFilters()
+            .Where(d => docIds.Contains(d.Id))
+            .ToListAsync();
+
+        var userMessages = messages.Where(m => m.Role == MessageRole.User).ToList();
+        var assistantMessages = messages.Where(m => m.Role == MessageRole.Assistant).ToList();
+
+        var turns = userMessages.Select((userMsg, i) =>
         {
-            var rawCitations = await _context.Citations
+            var assistantMsg = assistantMessages.ElementAtOrDefault(i);
+            var citations = assistantMsg == null ? [] : allCitations
                 .Where(c => c.MessageId == assistantMsg.Id)
-                .OrderBy(c => c.Rank)
-                .ToListAsync();
-
-            var chunkIds = rawCitations.Select(c => c.ChunkId).ToList();
-
-            var chunks = await _context.Chunks
-                .IgnoreQueryFilters()
-                .Where(ch => chunkIds.Contains(ch.Id))
-                .ToListAsync();
-
-            var docIds = chunks.Select(ch => ch.DocumentId).Distinct().ToList();
-
-            var docs = await _context.Documents
-                .IgnoreQueryFilters()
-                .Where(d => docIds.Contains(d.Id))
-                .ToListAsync();
-
-            citations = rawCitations.Select(cit =>
-            {
-                var chunk = chunks.FirstOrDefault(ch => ch.Id == cit.ChunkId);
-                var doc = chunk != null ? docs.FirstOrDefault(d => d.Id == chunk.DocumentId) : null;
-
-                return (object)new
+                .Select(cit =>
                 {
-                    rank = cit.Rank,
-                    chunkId = cit.ChunkId,
-                    documentId = doc?.Id,
-                    documentTitle = doc?.FileName,
-                    content = chunk?.Content ?? "",
-                    score = cit.Score,
-                    visibility = doc?.Visibility.ToString(),
-                    uploadedAt = doc?.UploadedAt,
-                };
-            }).ToList();
-        }
+                    var chunk = chunks.FirstOrDefault(ch => ch.Id == cit.ChunkId);
+                    var doc = chunk != null ? docs.FirstOrDefault(d => d.Id == chunk.DocumentId) : null;
+                    return new
+                    {
+                        rank = cit.Rank,
+                        chunkId = cit.ChunkId,
+                        documentId = doc?.Id,
+                        documentTitle = doc?.FileName,
+                        content = chunk?.Content ?? "",
+                        score = cit.Score,
+                        visibility = doc?.Visibility.ToString(),
+                        uploadedAt = doc?.UploadedAt,
+                    };
+                }).ToList();
+
+            return new
+            {
+                question = userMsg.Content,
+                answer = assistantMsg?.Content ?? "",
+                answerFound = citations.Count > 0,
+                citationCount = citations.Count,
+                createdAt = userMsg.CreatedAt,
+                citations,
+            };
+        }).ToList();
 
         return Ok(new
         {
             id = conv.Id,
-            question = userMsg?.Content ?? "",
-            answer = assistantMsg?.Content ?? "",
-            answerFound = citations.Count > 0,
-            citationCount = citations.Count,
             createdAt = conv.StartedAt,
-            citations,
+            turns,
         });
     }
 }

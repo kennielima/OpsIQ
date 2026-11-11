@@ -16,6 +16,7 @@ export function MePage() {
   async function handleLogout() {
     await authApi.logout()
     clearAuth()
+    sessionStorage.clear()
     window.location.replace('/login')
   }
 
