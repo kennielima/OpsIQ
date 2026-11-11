@@ -42,7 +42,7 @@ builder.Services.AddAuthentication()
 
 builder.Services.AddScoped<IUserClaimsPrincipalFactory<AppUser>, AppUserClaimsFactory>();
 builder.Services.AddScoped<IEmbeddingClient, OpenAiEmbeddingClient>();
-builder.Services.AddScoped<IChunker, FixedSizeChunker>();
+builder.Services.AddScoped<IChunker, ParagraphChunker>();
 builder.Services.AddHostedService<DocumentIngestionWorker>();
 builder.Services.AddScoped<ICompletionClient, OpenAiCompletionClient>();
 builder.Services.AddScoped<IVectorSearchStore, PgVectorSearchStore>();
