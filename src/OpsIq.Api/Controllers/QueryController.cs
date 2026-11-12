@@ -30,21 +30,39 @@ public class QueryController : ControllerBase
     public async Task<ActionResult> QueryAsync([FromBody] RequestDto request)
     {
         var tenantId = User.FindFirst("TenantId")?.Value;
-        // var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         var userId = _userManager.GetUserId(User);
         if (string.IsNullOrEmpty(tenantId)) return Unauthorized("No tenant");
-
-        var ragResult = await _ragService.AnswerQuestionAsync(request.Question, Guid.Parse(tenantId), false);
 
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized("User not found");
         var sessionId = user.SecurityStamp;
+        var rewrittenQuestion = request.Question;
 
-        // Conversation? conversation = null;
-        // if (request.ConversationId.HasValue) conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
-        var conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
+        Conversation? conversation = null;
+        if (request.ConversationId.HasValue)
+            conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
+        // var conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
+
         if (conversation == null)
             conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.SessionId == sessionId && c.TenantId == Guid.Parse(tenantId));
+
+        if (conversation != null)
+        {
+            var history = await _context.Messages
+                  .Where(m => m.ConversationId == conversation.Id)
+                  .OrderByDescending(m => m.CreatedAt)
+                  .Take(4)
+                  .OrderBy(m => m.CreatedAt)
+                  .ToListAsync();
+
+            if (history.Count > 0)
+            {
+                var historyText = string.Join("\n", history.Select(m => $"{m.Role}: {m.Content}"));
+                rewrittenQuestion = await _ragService.RewriteQuestionAsync(historyText, rewrittenQuestion);
+            }
+        }
+
+        var ragResult = await _ragService.AnswerQuestionAsync(rewrittenQuestion, Guid.Parse(tenantId), false);
 
         if (conversation == null)
         {

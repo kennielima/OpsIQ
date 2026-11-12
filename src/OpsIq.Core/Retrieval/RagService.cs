@@ -20,7 +20,7 @@ public class RagService
     {
         var chunks = await _vectorSearch.VectorSearch(question, tenantId, publicOnly);
         _logger.LogInformation("Chunk scores: {Scores}", string.Join(", ", chunks.Select(c => $"{c.Score:F4}")));
-        if (chunks.Length == 0 || chunks[0].Score > 0.75f)
+        if (chunks.Length == 0 || chunks[0].Score > 0.70f)
             return ("I don't have information on that in the documents.", []);
 
         var validChunks = chunks.Where(c => c.Score <= 0.70f).ToArray();
@@ -36,4 +36,18 @@ public class RagService
         var answer = await _completion.CompleteAsync(prompt);
         return (answer, validChunks.ToArray());
     }
+
+    public async Task<string> RewriteQuestionAsync(string historyText, string question)
+    {
+        var rewritePrompt = $"""
+        Given this conversation history:
+        {historyText}
+
+        Rewrite this follow-up as a standalone question: {question}.
+        Return only the rewritten question, nothing else.
+        """;
+        var rewrittenQuestion = await _completion.CompleteAsync(rewritePrompt);
+        return rewrittenQuestion;
+    }
+
 }
