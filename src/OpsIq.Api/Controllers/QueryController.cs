@@ -35,16 +35,11 @@ public class QueryController : ControllerBase
 
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized("User not found");
-        var sessionId = user.SecurityStamp;
         var rewrittenQuestion = request.Question;
 
         Conversation? conversation = null;
         if (request.ConversationId.HasValue)
             conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
-        // var conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.Id == request.ConversationId && c.UserId == Guid.Parse(userId!));
-
-        if (conversation == null)
-            conversation = await _context.Conversations.FirstOrDefaultAsync(c => c.SessionId == sessionId && c.TenantId == Guid.Parse(tenantId));
 
         if (conversation != null)
         {
@@ -72,7 +67,7 @@ public class QueryController : ControllerBase
                 TenantId = Guid.Parse(tenantId),
                 UserId = Guid.Parse(userId!),
                 StartedAt = DateTime.UtcNow,
-                SessionId = sessionId,
+                // SessionId = sessionId,
             };
             _context.Conversations.Add(conversation);
         }
