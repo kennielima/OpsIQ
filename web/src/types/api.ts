@@ -42,8 +42,8 @@ export interface Citation {
 // Matches the backend QueryController response
 export interface QueryResponse {
   answer: string | null
+  answerFound: boolean
   citations: Citation[]
-  // answerFound not returned — derive from answer !== null
   conversationId?: string
 }
 

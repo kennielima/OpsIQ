@@ -18,6 +18,14 @@ public class RagService
     }
     public async Task<(string answer, ScoredChunk[] chunks)> AnswerQuestionAsync(string question, Guid tenantId, bool publicOnly)
     {
+        var intentPrompt = $"Classify this message as exactly one word — chitchat or document. Only classify as chitchat if it is a greeting or conversational filler (hi, hello, how are you, thanks, bye). Any factual question, even if unrelated to documents, must be classified as document: \"{question}\"";
+        var intent = (await _completion.CompleteAsync(intentPrompt)).Trim().ToLower();
+        if (intent.StartsWith("chitchat"))
+        {
+            var reply = await _completion.CompleteAsync($"You are a friendly assistant. Respond naturally and briefly: {question}");
+            return (reply, []);
+        }
+
         var chunks = await _vectorSearch.VectorSearch(question, tenantId, publicOnly);
         _logger.LogInformation("Chunk scores: {Scores}", string.Join(", ", chunks.Select(c => $"{c.Score:F4}")));
         if (chunks.Length == 0 || chunks[0].Score > 0.70f)

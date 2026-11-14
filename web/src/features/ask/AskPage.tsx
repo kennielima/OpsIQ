@@ -63,7 +63,7 @@ export function AskPage() {
       setConversationId(data.conversationId)
       setMessages(prev => prev.map((m, i) =>
         i === prev.length - 1
-          ? { ...m, result: data, status: data.citations.length > 0 ? 'answer' : 'noanswer' }
+          ? { ...m, result: data, status: data.answerFound ? 'answer' : 'noanswer' }
           : m
       ))
     },
@@ -184,12 +184,12 @@ function ChatMessage({ msg }: { msg: Message }) {
       {/* Answer */}
       {msg.status === 'loading' && (
         <div className="card p-4 flex items-center gap-3 w-fit">
+          <span className="text-[13px] text-ink-2">Thinking</span>
           <div className="flex gap-[5px] items-center">
             {[0, 1, 2].map(i => (
               <div key={i} className="w-[7px] h-[7px] rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: `${i * 0.15}s` }} />
             ))}
           </div>
-          <span className="text-[13px] text-ink-2">Searching documents…</span>
         </div>
       )}
 
