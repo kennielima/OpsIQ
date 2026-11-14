@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -24,9 +25,11 @@ public class ConversationsController : ControllerBase
         var tenantId = User.FindFirst("TenantId")?.Value;
         if (string.IsNullOrEmpty(tenantId)) return Unauthorized();
         var tenantGuid = Guid.Parse(tenantId);
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         var conversations = await _context.Conversations
-            .Where(c => c.TenantId == tenantGuid)
+            .Where(c => c.TenantId == tenantGuid && c.UserId == Guid.Parse(userId))
             .OrderByDescending(c => c.StartedAt)
             .ToListAsync();
 
@@ -66,15 +69,66 @@ public class ConversationsController : ControllerBase
         return Ok(results);
     }
 
+    [HttpGet("customers")]
+    [Authorize(Roles = "TenantAdmin")]
+    public async Task<ActionResult> WidgetHistoryLog()
+    {
+        var tenantId = User.FindFirst("TenantId")?.Value;
+        if (string.IsNullOrEmpty(tenantId)) return Unauthorized();
+        var tenantGuid = Guid.Parse(tenantId);
+
+        var widgetConversations = await _context.Conversations
+            .Where(c => c.TenantId == tenantGuid && c.UserId == null)
+            .OrderByDescending(c => c.StartedAt)
+            .ToListAsync();
+
+        var convIds = widgetConversations.Select(c => c.Id).ToList();
+
+        var allMessages = await _context.Messages
+            .Where(m => convIds.Contains(m.ConversationId))
+            .ToListAsync();
+
+        var assistantMsgIds = allMessages
+            .Where(m => m.Role == MessageRole.Assistant)
+            .Select(m => m.Id)
+            .ToList();
+
+        var citationCounts = await _context.Citations
+            .Where(c => assistantMsgIds.Contains(c.MessageId))
+            .GroupBy(c => c.MessageId)
+            .Select(g => new { MessageId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.MessageId, x => x.Count);
+
+        var results = widgetConversations.Select(conv =>
+        {
+            var userMsg = allMessages.FirstOrDefault(m => m.ConversationId == conv.Id && m.Role == MessageRole.User);
+            var assistantMsg = allMessages.FirstOrDefault(m => m.ConversationId == conv.Id && m.Role == MessageRole.Assistant);
+            var count = assistantMsg != null && citationCounts.TryGetValue(assistantMsg.Id, out var n) ? n : 0;
+
+            return new
+            {
+                id = conv.Id,
+                question = userMsg?.Content ?? "",
+                answerFound = count > 0,
+                citationCount = count,
+                createdAt = conv.StartedAt,
+            };
+        });
+
+        return Ok(results);
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult> GetAsync(Guid id)
     {
         var tenantId = User.FindFirst("TenantId")?.Value;
         if (string.IsNullOrEmpty(tenantId)) return Unauthorized();
         var tenantGuid = Guid.Parse(tenantId);
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         var conv = await _context.Conversations
-            .FirstOrDefaultAsync(c => c.Id == id && c.TenantId == tenantGuid);
+            .FirstOrDefaultAsync(c => c.Id == id && c.TenantId == tenantGuid && c.UserId == Guid.Parse(userId));
         if (conv == null) return NotFound();
 
         var messages = await _context.Messages
