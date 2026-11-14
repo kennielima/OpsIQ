@@ -127,8 +127,10 @@ public class ConversationsController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
+        var isAdmin = User.IsInRole("TenantAdmin");
         var conv = await _context.Conversations
-            .FirstOrDefaultAsync(c => c.Id == id && c.TenantId == tenantGuid && c.UserId == Guid.Parse(userId));
+            .FirstOrDefaultAsync(c => c.Id == id && c.TenantId == tenantGuid &&
+                (c.UserId == Guid.Parse(userId) || (isAdmin && c.UserId == null)));
         if (conv == null) return NotFound();
 
         var messages = await _context.Messages

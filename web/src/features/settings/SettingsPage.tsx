@@ -2,12 +2,14 @@ import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Key, Link, Code, Users, Plus, Check, X, Copy, AlertTriangle, ChevronRight } from 'lucide-react'
+import { Key, Link, Code, Users, Plus, Check, X, Copy, AlertTriangle, ChevronRight, MessageSquare, CheckCircle } from 'lucide-react'
 import { settingsApi } from '../../api/settings'
+import { conversationsApi } from '../../api/conversations'
 import { queryKeys } from '../../lib/queryKeys'
 import { addTeamMemberSchema, addOriginSchema, type AddTeamMemberInput, type AddOriginInput } from '../../lib/schemas'
 import type { CreateWidgetKeyResponse, TeamMember } from '../../types/api'
 import { ConfirmModal } from '../../components/ConfirmModal'
+import { ConversationDetailView } from '../../components/ConversationDetail'
 
 export function SettingsPage() {
   const [newKey, setNewKey] = useState<CreateWidgetKeyResponse | null>(null)
@@ -26,6 +28,7 @@ export function SettingsPage() {
         <AllowedOriginsSection />
         <EmbedSnippetSection />
         <TeamSection />
+        <CustomerConversationsSection />
       </div>
 
       {newKey && <KeyCreatedModal keyData={newKey} onClose={() => setNewKey(null)} />}
@@ -102,35 +105,35 @@ function WidgetKeysSection({ onKeyCreated }: { onKeyCreated: (k: CreateWidgetKey
           <ChevronRight size={13} className="text-ink-2" strokeWidth={2} />
         </button>
         <div ref={keysTableRef} className="overflow-x-auto border border-line rounded bg-card shadow-[0_1px_4px_rgba(16,24,40,.15),_0_1px_2px_rgba(16,24,40,.09)]">
-        <table className="w-full border-collapse min-w-[560px]">
-          <thead>
-            <tr>
-              {['Key', 'Created', 'Last used', 'Status', ''].map(h => (
-                <th key={h} className="text-left px-4 py-3 text-[11.5px] font-semibold tracking-[0.05em] uppercase text-ink-2 border-b border-line bg-[#FAFBFC]" style={h === '' ? { textAlign: 'right' } : {}}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visibleKeys.length === 0 ? (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-body text-ink-2">No keys yet.</td></tr>
-            ) : visibleKeys.map(k => (
-              <tr key={k.id} className="hover:bg-[#FAFBFC] border-b border-line-soft last:border-b-0">
-                <td className="px-4 py-3 font-mono text-[13px] text-ink">{k.prefix}…</td>
-                <td className="px-4 py-3 text-[13px] text-ink-2 tabular-nums">{new Date(k.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                <td className="px-4 py-3 text-[13px] text-ink-2 tabular-nums">{k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</td>
-                <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-[6px] text-[12px] font-semibold px-[9px] py-[3px] rounded-full ${k.status === 'Active' ? 'bg-ok-bg text-ok-ink' : 'bg-[#EEF0F3] text-ink-2'}`}>
-                    {k.status === 'Active' ? <Check size={12} strokeWidth={2} /> : <X size={12} strokeWidth={2} />}
-                    {k.status}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-right">
-                  {k.status === 'Active' && <button onClick={() => setRevokingId(k.id)} className="btn btn-ghost btn-sm text-[#B91C1C] hover:text-[#991B1B]">Revoke</button>}
-                </td>
+          <table className="w-full border-collapse min-w-[560px]">
+            <thead>
+              <tr>
+                {['Key', 'Created', 'Last used', 'Status', ''].map(h => (
+                  <th key={h} className="text-left px-4 py-3 text-[11.5px] font-semibold tracking-[0.05em] uppercase text-ink-2 border-b border-line bg-[#FAFBFC]" style={h === '' ? { textAlign: 'right' } : {}}>{h}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visibleKeys.length === 0 ? (
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-body text-ink-2">No keys yet.</td></tr>
+              ) : visibleKeys.map(k => (
+                <tr key={k.id} className="hover:bg-[#FAFBFC] border-b border-line-soft last:border-b-0">
+                  <td className="px-4 py-3 font-mono text-[13px] text-ink">{k.prefix}…</td>
+                  <td className="px-4 py-3 text-[13px] text-ink-2 tabular-nums">{new Date(k.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                  <td className="px-4 py-3 text-[13px] text-ink-2 tabular-nums">{k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center gap-[6px] text-[12px] font-semibold px-[9px] py-[3px] rounded-full ${k.status === 'Active' ? 'bg-ok-bg text-ok-ink' : 'bg-[#EEF0F3] text-ink-2'}`}>
+                      {k.status === 'Active' ? <Check size={12} strokeWidth={2} /> : <X size={12} strokeWidth={2} />}
+                      {k.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {k.status === 'Active' && <button onClick={() => setRevokingId(k.id)} className="btn btn-ghost btn-sm text-[#B91C1C] hover:text-[#991B1B]">Revoke</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -287,46 +290,46 @@ function TeamSection() {
 
       {members.length > 0 && (
         <div className="relative mt-[22px]">
-        <button onClick={() => teamTableRef.current?.scrollBy({ left: 160, behavior: 'smooth' })} className="sm:hidden absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white border border-line rounded-full w-6 h-6 grid place-items-center shadow-sm">
-          <ChevronRight size={13} className="text-ink-2" strokeWidth={2} />
-        </button>
-        <div ref={teamTableRef} className="overflow-x-auto border border-line rounded bg-card shadow-[0_1px_4px_rgba(16,24,40,.15),_0_1px_2px_rgba(16,24,40,.09)]">
-          <table className="w-full border-collapse min-w-[560px]">
-            <thead>
-              <tr>
-                {['Member', 'Email', 'Role', '', ''].map((h, i) => (
-                  <th key={i} className="text-left px-4 py-3 text-[11.5px] font-semibold tracking-[0.05em] uppercase text-ink-2 border-b border-line bg-[#FAFBFC]">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {members.map(m => (
-                <tr key={m.id} className="hover:bg-[#FAFBFC] border-b border-line-soft last:border-b-0">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-[30px] h-[30px] rounded-full bg-[#DCE6FB] text-[#24416F] grid place-items-center font-bold text-[11px] flex-none">
-                        {(m.name ?? m.email).slice(0, 2).toUpperCase()}
-                      </div>
-                      <span className="font-semibold text-[13.5px] text-ink">{m.name}</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-[13px] text-ink-2">{m.email}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex items-center h-[26px] px-[10px] rounded-full border text-[12px] font-semibold ${m.role === 'Admin' ? 'bg-tint text-accent border-tint-line' : 'bg-[#EEF0F3] text-ink-2 border-line'}`}>
-                      {m.role}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <button onClick={() => setEditingMember(m)} className="text-[13px] font-semibold text-accent hover:text-accent/80 bg-transparent border-none p-0 cursor-pointer">Edit</button>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => setRemovingMember(m)} className="btn btn-ghost btn-sm text-[#B91C1C] hover:text-[#991B1B]">Remove</button>
-                  </td>
+          <button onClick={() => teamTableRef.current?.scrollBy({ left: 160, behavior: 'smooth' })} className="sm:hidden absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white border border-line rounded-full w-6 h-6 grid place-items-center shadow-sm">
+            <ChevronRight size={13} className="text-ink-2" strokeWidth={2} />
+          </button>
+          <div ref={teamTableRef} className="overflow-x-auto border border-line rounded bg-card shadow-[0_1px_4px_rgba(16,24,40,.15),_0_1px_2px_rgba(16,24,40,.09)]">
+            <table className="w-full border-collapse min-w-[560px]">
+              <thead>
+                <tr>
+                  {['Member', 'Email', 'Role', '', ''].map((h, i) => (
+                    <th key={i} className="text-left px-4 py-3 text-[11.5px] font-semibold tracking-[0.05em] uppercase text-ink-2 border-b border-line bg-[#FAFBFC]">{h}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {members.map(m => (
+                  <tr key={m.id} className="hover:bg-[#FAFBFC] border-b border-line-soft last:border-b-0">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-[30px] h-[30px] rounded-full bg-[#DCE6FB] text-[#24416F] grid place-items-center font-bold text-[11px] flex-none">
+                          {(m.name ?? m.email).slice(0, 2).toUpperCase()}
+                        </div>
+                        <span className="font-semibold text-[13.5px] text-ink">{m.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-[13px] text-ink-2">{m.email}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center h-[26px] px-[10px] rounded-full border text-[12px] font-semibold ${m.role === 'Admin' ? 'bg-tint text-accent border-tint-line' : 'bg-[#EEF0F3] text-ink-2 border-line'}`}>
+                        {m.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button onClick={() => setEditingMember(m)} className="text-[13px] font-semibold text-accent hover:text-accent/80 bg-transparent border-none p-0 cursor-pointer">Edit</button>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button onClick={() => setRemovingMember(m)} className="btn btn-ghost btn-sm text-[#B91C1C] hover:text-[#991B1B]">Remove</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -439,5 +442,70 @@ function KeyCreatedModal({ keyData, onClose }: { keyData: CreateWidgetKeyRespons
         </div>
       </div>
     </div>
+  )
+}
+
+function CustomerConversationsSection() {
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const { data: convos = [], isLoading } = useQuery({
+    queryKey: queryKeys.conversations.customers(),
+    queryFn: conversationsApi.customers,
+  })
+  const { data: detail, isLoading: loadingDetail } = useQuery({
+    queryKey: queryKeys.conversations.detail(selectedId ?? ''),
+    queryFn: () => conversationsApi.get(selectedId!),
+    enabled: !!selectedId,
+  })
+
+  return (
+    <SectionCard
+      icon={<MessageSquare size={18} strokeWidth={1.75} />}
+      title="Customer Logs"
+      desc="Every question asked through your embedded website widget."
+    >
+      {isLoading ? (
+        <div className="flex justify-center py-8"><div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin" /></div>
+      ) : convos.length === 0 ? (
+        <p className="text-body text-ink-2 py-6 text-center">No widget conversations yet.</p>
+      ) : (
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-[280px_1fr] items-start">
+          <div className="border border-line rounded overflow-hidden flex flex-col">
+            <div className="flex flex-col max-h-[500px] overflow-y-auto">
+              {convos.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedId(c.id)}
+                  className={`text-left border-l-[3px] px-4 py-[14px] w-full transition-colors border-b border-b-line last:border-b-0 ${selectedId === c.id ? 'bg-tint border-l-accent' : 'bg-transparent border-l-transparent hover:bg-[#FAFBFC]'}`}
+                >
+                  <div className="text-[13px] font-semibold text-ink leading-snug line-clamp-2">{c.question || <span className="text-ink-2 italic">—</span>}</div>
+                  <div className="text-[12px] text-ink-2 mt-[4px] flex gap-[6px] items-center flex-wrap">
+                    {c.answerFound
+                      ? <span className="inline-flex items-center gap-[4px] text-ok-ink font-medium"><CheckCircle size={11} strokeWidth={2} />Answered</span>
+                      : <span className="text-warn-ink font-medium">No answer</span>
+                    }
+                    <span>·</span>
+                    <span className="tabular-nums">{new Date(c.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border border-line rounded min-h-[200px]">
+            {!selectedId ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center px-6">
+                <MessageSquare size={28} className="text-ink-2 mb-2" strokeWidth={1.75} />
+                <p className="text-[13.5px] font-semibold text-ink">Select a conversation</p>
+                <p className="text-body text-ink-2 mt-1">Choose one from the list to view the full exchange.</p>
+              </div>
+            ) : loadingDetail ? (
+              <div className="flex justify-center py-16"><div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" /></div>
+            ) : detail ? (
+              <ConversationDetailView detail={detail} />
+            ) : null}
+          </div>
+        </div>
+      )}
+    </SectionCard>
   )
 }
