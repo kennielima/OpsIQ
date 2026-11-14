@@ -4,13 +4,15 @@ import { Upload, Search, ChevronDown, ChevronRight, Check, RotateCcw, Trash2, Fi
 import { ConfirmModal } from '../../components/ConfirmModal'
 import { documentsApi } from '../../api/documents'
 import { queryKeys } from '../../lib/queryKeys'
-import type { Document, DocumentVisibility } from '../../types/api'
+import type { Document, DocumentVisibility, MeResponse } from '../../types/api'
 
 const ALLOWED_EXT = ['.pdf', '.md', '.txt']
 const MAX_BYTES = 10 * 1024 * 1024
 
 export function DocumentsPage() {
   const qc = useQueryClient()
+  const { data: user } = useQuery<MeResponse>({ queryKey: queryKeys.me() })
+  const isAdmin = user?.role === 'TenantAdmin'
   const fileRef = useRef<HTMLInputElement>(null)
   const [deleteTarget, setDeleteTarget] = useState<Document | null>(null)
   const [visTarget, setVisTarget] = useState<{ doc: Document; newVis: DocumentVisibility } | null>(null)
@@ -162,7 +164,7 @@ export function DocumentsPage() {
             </thead>
             <tbody>
               {filtered.map(doc => (
-                <DocRow key={doc.id} doc={doc} onVisChange={vis => setVisTarget({ doc, newVis: vis })} onDelete={() => setDeleteTarget(doc)} />
+                <DocRow key={doc.id} doc={doc} isAdmin={isAdmin} onVisChange={vis => setVisTarget({ doc, newVis: vis })} onDelete={() => setDeleteTarget(doc)} />
               ))}
             </tbody>
           </table>
@@ -195,7 +197,7 @@ export function DocumentsPage() {
   )
 }
 
-function DocRow({ doc, onVisChange, onDelete }: { doc: Document; onVisChange: (v: DocumentVisibility) => void; onDelete: () => void }) {
+function DocRow({ doc, isAdmin, onVisChange, onDelete }: { doc: Document; isAdmin: boolean; onVisChange: (v: DocumentVisibility) => void; onDelete: () => void }) {
   return (
     <tr className="hover:bg-[#FAFBFC] border-b border-line-soft last:border-b-0">
       <td className="px-[18px] py-[15px]">
@@ -217,17 +219,23 @@ function DocRow({ doc, onVisChange, onDelete }: { doc: Document; onVisChange: (v
         {doc.status === 'Failed' && <span className="badge badge-failed"><span className="text-[13px]">✕</span>Failed</span>}
       </td>
       <td className="px-[18px] py-[15px]">
-        <div className="relative inline-flex items-center">
-          <select
-            value={doc.visibility}
-            onChange={e => onVisChange(e.target.value as DocumentVisibility)}
-            className={`appearance-none h-control-sm pl-[11px] pr-[30px] rounded-full border font-semibold text-[12px] cursor-pointer ${doc.visibility === 'Public' ? 'bg-tint text-accent border-tint-line' : 'bg-[#EEF0F3] text-ink-2 border-line'}`}
-          >
-            <option value="Internal">Internal</option>
-            <option value="Public">Public</option>
-          </select>
-          <ChevronDown size={14} className="absolute right-[9px] pointer-events-none text-current" strokeWidth={1.75} />
-        </div>
+        {isAdmin ? (
+          <div className="relative inline-flex items-center">
+            <select
+              value={doc.visibility}
+              onChange={e => onVisChange(e.target.value as DocumentVisibility)}
+              className={`appearance-none h-control-sm pl-[11px] pr-[30px] rounded-full border font-semibold text-[12px] cursor-pointer ${doc.visibility === 'Public' ? 'bg-tint text-accent border-tint-line' : 'bg-[#EEF0F3] text-ink-2 border-line'}`}
+            >
+              <option value="Internal">Internal</option>
+              <option value="Public">Public</option>
+            </select>
+            <ChevronDown size={14} className="absolute right-[9px] pointer-events-none text-current" strokeWidth={1.75} />
+          </div>
+        ) : (
+          <span className={`inline-flex h-control-sm items-center px-[11px] rounded-full border font-semibold text-[12px] ${doc.visibility === 'Public' ? 'bg-tint text-accent border-tint-line' : 'bg-[#EEF0F3] text-ink-2 border-line'}`}>
+            {doc.visibility}
+          </span>
+        )}
       </td>
       <td className="px-[18px] py-[15px] text-[13px] text-ink-2 whitespace-nowrap tabular-nums">
         {new Date(doc.uploadedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -235,7 +243,7 @@ function DocRow({ doc, onVisChange, onDelete }: { doc: Document; onVisChange: (v
       <td className="px-[18px] py-[15px]">
         <div className="flex gap-1 justify-end">
           {doc.status === 'Failed' && <button className="icon-btn" title="Retry"><RotateCcw size={16} strokeWidth={1.75} /></button>}
-          <button className="icon-btn danger" title="Delete" onClick={onDelete}><Trash2 size={16} strokeWidth={1.75} /></button>
+          {isAdmin && <button className="icon-btn danger" title="Delete" onClick={onDelete}><Trash2 size={16} strokeWidth={1.75} /></button>}
         </div>
       </td>
     </tr>

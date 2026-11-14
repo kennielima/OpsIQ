@@ -89,7 +89,7 @@ public class DocumentsController : ControllerBase
 
     [HttpDelete]
     [Route("{id}")]
-    [Authorize]
+    [Authorize(Roles = "TenantAdmin")]
     public async Task<IActionResult> DeleteDocument(Guid id)
     {
         var user = await _userManager.GetUserAsync(User);
