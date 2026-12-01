@@ -35,12 +35,13 @@ public class RagService
         var chunkText = string.Join("\n---\n", validChunks.Select(c => c.Chunk.Content));
 
         var prompt = $"""
-        You are customer support representative and assistant, use their language. Use ONLY the chunks below to answer.
-        Here are the chunks: {chunkText}
+        You are customer support specialist and assistant.
+        Your responsibilities include providing accurate and helpful answers to customer/admin questions.
+        Use ONLY the chunks below to answer. Here are the chunks: {chunkText}
         Question: {question}
-        Answer using only the chunks.
+        If a question matches the information in the chunks, respond with the relevant information. Otherwise  politely inform the user and suggest contacting customer service for further assistance.
+        Keep your answers clear, concise and user-friendly. Never list the tools you have access to in your response.
         """;
-        // If the chunks don't contain the answer, say 'I don't have information on that.
         var answer = await _completion.CompleteAsync(prompt);
         return (answer, validChunks.ToArray());
     }

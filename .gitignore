@@ -8,3 +8,4 @@ docs/
 uploads/
 appsettings.Development.json
 *appsettings.Development.json
+.env

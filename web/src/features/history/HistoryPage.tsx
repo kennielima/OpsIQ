@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Search, MessageSquare, ArrowLeft } from 'lucide-react'
 import { conversationsApi } from '../../api/conversations'
 import { queryKeys } from '../../lib/queryKeys'
-import type { ConversationDetail } from '../../types/api'
 import { ConversationDetailView } from '../../components/ConversationDetail'
 
 export function HistoryPage() {

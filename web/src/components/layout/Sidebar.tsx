@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useRouter, useRouterState } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import {
   MessageSquare, FileText, Clock, Settings, LogOut,
 } from 'lucide-react'
@@ -8,15 +8,14 @@ import { authApi } from '../../api/auth'
 import { ConfirmModal } from '../ConfirmModal'
 
 const NAV = [
-  { label: 'Ask',       to: '/ask',       Icon: MessageSquare },
+  { label: 'Ask', to: '/ask', Icon: MessageSquare },
   { label: 'Documents', to: '/documents', Icon: FileText },
-  { label: 'History',   to: '/history',   Icon: Clock },
+  { label: 'History', to: '/history', Icon: Clock },
 ] as const
 
 export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
   const { user, isAdmin } = useAuth()
   const clearAuth = useClearAuth()
-  const router = useRouter()
   const pathname = useRouterState({ select: s => s.location.pathname })
   const [confirmLogout, setConfirmLogout] = useState(false)
 
@@ -76,11 +75,10 @@ export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
             to={to}
             onClick={onClose}
             aria-current={active(to) ? 'page' : undefined}
-            className={`flex items-center gap-[11px] h-control px-3 rounded-sm font-medium text-body border-none w-full transition-colors ${
-              active(to)
-                ? 'bg-navy-pill text-white shadow-[inset_0_0_0_1px_#1C2A41]'
-                : 'text-ink-nav hover:bg-navy-pill hover:text-white'
-            }`}
+            className={`flex items-center gap-[11px] h-control px-3 rounded-sm font-medium text-body border-none w-full transition-colors ${active(to)
+              ? 'bg-navy-pill text-white shadow-[inset_0_0_0_1px_#1C2A41]'
+              : 'text-ink-nav hover:bg-navy-pill hover:text-white'
+              }`}
           >
             <Icon size={18} className={active(to) ? 'text-[#9FB4FF]' : 'text-ink-nav-2'} strokeWidth={1.75} />
             <span>{label}</span>
@@ -92,11 +90,10 @@ export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
             to="/settings"
             onClick={onClose}
             aria-current={active('/settings') ? 'page' : undefined}
-            className={`flex items-center gap-[11px] h-control px-3 rounded-sm font-medium text-body border-none w-full transition-colors ${
-              active('/settings')
-                ? 'bg-navy-pill text-white shadow-[inset_0_0_0_1px_#1C2A41]'
-                : 'text-ink-nav hover:bg-navy-pill hover:text-white'
-            }`}
+            className={`flex items-center gap-[11px] h-control px-3 rounded-sm font-medium text-body border-none w-full transition-colors ${active('/settings')
+              ? 'bg-navy-pill text-white shadow-[inset_0_0_0_1px_#1C2A41]'
+              : 'text-ink-nav hover:bg-navy-pill hover:text-white'
+              }`}
           >
             <Settings size={18} className={active('/settings') ? 'text-[#9FB4FF]' : 'text-ink-nav-2'} strokeWidth={1.75} />
             <span>Settings</span>
