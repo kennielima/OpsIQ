@@ -2,16 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { AlertCircle, Shield, Eye, EyeOff } from 'lucide-react'
 import { authApi } from '../../api/auth'
 import { HttpError } from '../../api/client'
-import { queryKeys } from '../../lib/queryKeys'
 import { loginSchema, type LoginInput } from '../../lib/schemas'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
   const [showPw, setShowPw] = useState(false)
 
   const { register, handleSubmit, formState: { errors }, setError } = useForm<LoginInput>({
@@ -21,13 +19,13 @@ export function LoginPage() {
   const { mutate: login, isPending } = useMutation({
     mutationFn: authApi.login,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.me() })
-      await navigate({ to: '/ask' })
+      const user = await authApi.me()
+      await navigate({ to: user.role === 'SuperAdmin' ? '/tenants' : '/ask' })
     },
     onError: (err) => {
       const message =
         err instanceof HttpError && (err.status === 401 || err.status === 400)
-          ? 'Email or password is incorrect. Try again, or ask your admin to reset it.'
+          ? 'Email or password is incorrect. Try again.'
           : 'Something went wrong. Please try again.'
       setError('root', { message })
     },

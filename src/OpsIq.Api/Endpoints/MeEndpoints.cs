@@ -25,15 +25,18 @@ public static class MeEndpoints
         group.MapGet("", async (ClaimsPrincipal user, UserManager<AppUser> userManager, AppDbContext context) =>
         {
             var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            var tenantId = user.FindFirst("TenantId")?.Value;
-            if (string.IsNullOrEmpty(tenantId) || string.IsNullOrEmpty(userId)) return Results.Unauthorized();
-
-            var tenant = await context.Tenants.FindAsync(Guid.Parse(tenantId));
+            if (string.IsNullOrEmpty(userId)) return Results.Unauthorized();
 
             var email = user.FindFirst(ClaimTypes.Email)?.Value;
             var role = user.FindFirst(ClaimTypes.Role)?.Value;
             var appUser = await userManager.GetUserAsync(user);
             var displayName = appUser?.DisplayName;
+
+            var tenantId = user.FindFirst("TenantId")?.Value;
+            var tenant = !string.IsNullOrEmpty(tenantId)
+                ? await context.Tenants.FindAsync(Guid.Parse(tenantId))
+                : null;
+
             return Results.Ok(new { userId, displayName, email, tenant, role });
         });
     }

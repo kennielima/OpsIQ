@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
-  MessageSquare, FileText, Clock, Settings, LogOut,
+  MessageSquare, FileText, Clock, Settings, LogOut, Building2,
 } from 'lucide-react'
 import { useAuth, useClearAuth } from '../../hooks/useAuth'
 import { authApi } from '../../api/auth'
@@ -14,7 +14,7 @@ const NAV = [
 ] as const
 
 export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
-  const { user, isAdmin } = useAuth()
+  const { user, isAdmin, isSuperAdmin } = useAuth()
   const clearAuth = useClearAuth()
   const pathname = useRouterState({ select: s => s.location.pathname })
   const [confirmLogout, setConfirmLogout] = useState(false)
@@ -69,7 +69,7 @@ export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
           Menu
         </div>
 
-        {NAV.map(({ label, to, Icon }) => (
+        {NAV.filter(() => !isSuperAdmin).map(({ label, to, Icon }) => (
           <Link
             key={to}
             to={to}
@@ -84,6 +84,21 @@ export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
             <span>{label}</span>
           </Link>
         ))}
+
+        {isSuperAdmin && (
+          <Link
+            to="/tenants"
+            onClick={onClose}
+            aria-current={active('/tenants') ? 'page' : undefined}
+            className={`flex items-center gap-[11px] h-control px-3 rounded-sm font-medium text-body border-none w-full transition-colors ${active('/tenants')
+              ? 'bg-navy-pill text-white shadow-[inset_0_0_0_1px_#1C2A41]'
+              : 'text-ink-nav hover:bg-navy-pill hover:text-white'
+              }`}
+          >
+            <Building2 size={18} className={active('/tenants') ? 'text-[#9FB4FF]' : 'text-ink-nav-2'} strokeWidth={1.75} />
+            <span>Tenants</span>
+          </Link>
+        )}
 
         {isAdmin && (
           <Link
@@ -111,7 +126,7 @@ export function Sidebar({ onClose }: { onClose?: () => void } = {}) {
             <div className="text-[13.5px] font-semibold text-white truncate">
               {displayName}
             </div>
-            <div className="text-label text-ink-nav-2">{user?.role === 'TenantAdmin' ? 'Admin' : 'Staff'}</div>
+            <div className="text-label text-ink-nav-2">{user?.role === 'SuperAdmin' ? 'Super Admin' : user?.role === 'TenantAdmin' ? 'Admin' : 'Staff'}</div>
           </div>
         </Link>
         <button

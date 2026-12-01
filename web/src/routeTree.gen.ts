@@ -18,6 +18,7 @@ import { Route as AuthHistoryRouteImport } from './routes/_auth.history'
 import { Route as AuthMeRouteImport } from './routes/_auth.me'
 import { Route as AuthNotAllowedRouteImport } from './routes/_auth.not-allowed'
 import { Route as AuthSettingsRouteImport } from './routes/_auth.settings'
+import { Route as AuthTenantsRouteImport } from './routes/_auth.tenants'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,6 +64,11 @@ const AuthSettingsRoute = AuthSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthTenantsRoute = AuthTenantsRouteImport.update({
+  id: '/tenants',
+  path: '/tenants',
+  getParentRoute: () => AuthRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof AuthMeRoute
   '/not-allowed': typeof AuthNotAllowedRoute
   '/settings': typeof AuthSettingsRoute
+  '/tenants': typeof AuthTenantsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/me': typeof AuthMeRoute
   '/not-allowed': typeof AuthNotAllowedRoute
   '/settings': typeof AuthSettingsRoute
+  '/tenants': typeof AuthTenantsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/_auth/me': typeof AuthMeRoute
   '/_auth/not-allowed': typeof AuthNotAllowedRoute
   '/_auth/settings': typeof AuthSettingsRoute
+  '/_auth/tenants': typeof AuthTenantsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/not-allowed'
     | '/settings'
+    | '/tenants'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/not-allowed'
     | '/settings'
+    | '/tenants'
   id:
     | '__root__'
     | '/'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/_auth/me'
     | '/_auth/not-allowed'
     | '/_auth/settings'
+    | '/_auth/tenants'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -201,6 +213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/tenants': {
+      id: '/_auth/tenants'
+      path: '/tenants'
+      fullPath: '/tenants'
+      preLoaderRoute: typeof AuthTenantsRouteImport
+      parentRoute: typeof AuthRoute
+    }
   }
 }
 
@@ -211,6 +230,7 @@ interface AuthRouteChildren {
   AuthMeRoute: typeof AuthMeRoute
   AuthNotAllowedRoute: typeof AuthNotAllowedRoute
   AuthSettingsRoute: typeof AuthSettingsRoute
+  AuthTenantsRoute: typeof AuthTenantsRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
@@ -220,6 +240,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthMeRoute: AuthMeRoute,
   AuthNotAllowedRoute: AuthNotAllowedRoute,
   AuthSettingsRoute: AuthSettingsRoute,
+  AuthTenantsRoute: AuthTenantsRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

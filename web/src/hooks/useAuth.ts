@@ -15,6 +15,7 @@ export function useAuth() {
     user,
     role: user?.role,
     isAdmin: user?.role === 'Admin' || (user?.role as string) === 'TenantAdmin',
+    isSuperAdmin: (user?.role as string) === 'SuperAdmin',
     isLoading,
     isAuthenticated: !!user,
   }

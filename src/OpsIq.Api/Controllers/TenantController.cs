@@ -27,6 +27,12 @@ public class TenantsController : ControllerBase
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> CreateTenant([FromBody] CreateTenantDto createTenantDto)
     {
+        if (await _context.Tenants.AnyAsync(t => t.Slug == createTenantDto.TenantSlug))
+            return BadRequest("A tenant with that slug already exists.");
+
+        if (await _userManager.FindByEmailAsync(createTenantDto.AdminEmail) != null)
+            return BadRequest("A user with that email already exists.");
+
         var tenant = new Tenant
         {
             Id = Guid.NewGuid(),
