@@ -96,6 +96,9 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
     var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
@@ -128,13 +131,14 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseExceptionHandler();
 app.UseRateLimiter();
 app.UseCors("widget");
 app.UseStaticFiles();
+app.MapFallbackToFile("index.html");
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -1,0 +1,45 @@
+services:
+  opsiq:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports: 
+      - "8080:8080"
+    container_name: opsiq-api
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=opsiq;Username=kennielima;Password=localpass
+      OpenAI_ApiKey: ${OpenAI_ApiKey}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy                                                    
+  # web:
+  #   build:
+  #     context: .
+  #   ports:
+  #     - "5173:5173"
+  #   container_name: opsiq-web
+  #   environment:
+  #     - API_URL=http://opsiq:8080
+  #   depends_on:
+  #     - opsiq
+  #   env_file:
+  #     - ./web/.env.local
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: kennielima
+      POSTGRES_PASSWORD: localpass
+      POSTGRES_DB: opsiq
+    # ports:
+    #   - "5432:5432"
+    volumes:
+      - opsiq-db-data:/var/lib/postgresql/data
+    healthcheck:                                                                              
+      test: ["CMD-SHELL", "pg_isready -U kennielima -d opsiq"]                                
+      interval: 5s                                                                          
+      timeout: 5s                                                                             
+      retries: 5
+volumes:
+  opsiq-db-data:
