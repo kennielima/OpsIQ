@@ -3,6 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    develop:                                                                                  
+      watch:                                  
+        - action: rebuild                                                                     
+          path: ./src                                                                         
+        - action: rebuild                                                                     
+          path: ./web/src 
     ports: 
       - "8080:8080"
     container_name: opsiq-api
@@ -11,6 +17,7 @@ services:
       OpenAI_ApiKey: ${OpenAI_ApiKey}
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD}
+      ASPNETCORE_ENVIRONMENT: Development
     depends_on:
       db:
         condition: service_healthy                                                    
