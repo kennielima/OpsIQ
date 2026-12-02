@@ -4,6 +4,7 @@ using OpsIq.Infrastructure.Data;
 using OpsIq.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
+using OpsIq.Core.Storage;
 namespace OpsIq.Api.Controllers;
 
 [ApiController]
@@ -12,11 +13,13 @@ public class DocumentsController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
+    private readonly IFileStorage _storage;
 
-    public DocumentsController(AppDbContext context, UserManager<AppUser> userManager)
+    public DocumentsController(AppDbContext context, UserManager<AppUser> userManager, IFileStorage storage)
     {
         _context = context;
         _userManager = userManager;
+        _storage = storage;
     }
     [HttpPost]
     [Authorize(Roles = "TenantAdmin")]
@@ -31,17 +34,21 @@ public class DocumentsController : ControllerBase
         if (!allowedExtensions.Contains(extension)) return BadRequest("Unsupported file type");
 
         var documentId = Guid.NewGuid();
-        var path = Path.Combine("uploads", $"{documentId}{Path.GetExtension(file.FileName)}");
-        Directory.CreateDirectory("uploads");
+        var key = $"{documentId}{Path.GetExtension(file.FileName)}";
 
-        using var stream = System.IO.File.Create(path);
-        await file.CopyToAsync(stream);
+        // var path = Path.Combine("uploads", $"{documentId}{Path.GetExtension(file.FileName)}");
+        // Directory.CreateDirectory("uploads");
+        // using var stream = System.IO.File.Create(path);
+        using var stream = file.OpenReadStream();
+        await _storage.SaveAsync(stream, key, default);
+        // await file.CopyToAsync(stream);
+
         var doc = new Document
         {
             Id = documentId,
             TenantId = Guid.Parse(tenantId),
             FileName = file.FileName,
-            StoragePath = path,
+            StoragePath = key,
             Status = DocumentStatus.Processing,
             UploadedAt = DateTime.UtcNow,
             ContentType = file.ContentType,

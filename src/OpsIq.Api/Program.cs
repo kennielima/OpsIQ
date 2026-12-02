@@ -20,6 +20,8 @@ using OpsIq.Api.Endpoints;
 using System.Threading.RateLimiting;
 using OpsIq.Api.Filters;
 using OpsIq.Core.Abstractions;
+using OpsIq.Core.Storage;
+using OpsIq.Infrastructure.FileStorage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,6 +43,17 @@ builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, PublicKeyAuthenticationHandler>("PublicKey", null);
 
 builder.Services.AddScoped<IUserClaimsPrincipalFactory<AppUser>, AppUserClaimsFactory>();
+var storageProvider = builder.Configuration["Storage:Provider"] ?? "Local";
+if (storageProvider == "S3")
+{
+    builder.Services.AddAWSService<Amazon.S3.IAmazonS3>();
+    builder.Services.AddSingleton<IFileStorage, S3FileStorage>();
+}
+else
+{
+    builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
+}
+
 builder.Services.AddScoped<IEmbeddingClient, OpenAiEmbeddingClient>();
 builder.Services.AddScoped<IChunker, ParagraphChunker>();
 builder.Services.AddHostedService<DocumentIngestionWorker>();

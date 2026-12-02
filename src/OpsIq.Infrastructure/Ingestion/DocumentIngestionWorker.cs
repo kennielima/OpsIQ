@@ -9,6 +9,7 @@ using OpsIq.Infrastructure.Data;
 using Pgvector;
 using UglyToad.PdfPig;
 using System.Text;
+using OpsIq.Core.Storage;
 
 namespace OpsIq.Infrastructure.Ingestion;
 
@@ -17,10 +18,12 @@ public class DocumentIngestionWorker : BackgroundService
     private readonly IServiceProvider _services;
     private readonly ILogger<DocumentIngestionWorker> _logger;
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
-    public DocumentIngestionWorker(IServiceProvider services, ILogger<DocumentIngestionWorker> logger)
+    private readonly IFileStorage _storage;
+    public DocumentIngestionWorker(IServiceProvider services, ILogger<DocumentIngestionWorker> logger, IFileStorage storage)
     {
         _services = services;
         _logger = logger;
+        _storage = storage;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -59,7 +62,9 @@ public class DocumentIngestionWorker : BackgroundService
                 string text;
                 if (ext == ".pdf")
                 {
-                    using var pdf = PdfDocument.Open(doc.StoragePath);
+                    // using var pdf = PdfDocument.Open(doc.StoragePath);
+                    using var pdfStream = await _storage.ReadAsync(doc.StoragePath, ct);
+                    using var pdf = PdfDocument.Open(pdfStream);
                     var sb = new StringBuilder();
                     foreach (var page in pdf.GetPages())
                         sb.AppendLine(page.Text);
@@ -67,7 +72,10 @@ public class DocumentIngestionWorker : BackgroundService
                 }
                 else
                 {
-                    text = await File.ReadAllTextAsync(doc.StoragePath, ct);
+                    // text = await File.ReadAllTextAsync(doc.StoragePath, ct);
+                    using var stream = await _storage.ReadAsync(doc.StoragePath, ct);
+                    using var reader = new StreamReader(stream);
+                    text = await reader.ReadToEndAsync(ct);
                 }
 
                 var chunks = chunker.Chunk(text);
