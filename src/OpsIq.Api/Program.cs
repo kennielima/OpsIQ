@@ -67,6 +67,10 @@ builder.Services.ConfigureApplicationCookie(opts =>
   {
       opts.ExpireTimeSpan = TimeSpan.FromMinutes(30);
       opts.SlidingExpiration = true;
+
+      opts.Cookie.SecurePolicy = builder.Configuration.GetValue<bool>("Auth:SecureCookies")
+      ? CookieSecurePolicy.Always
+      : CookieSecurePolicy.None;
   });
 
 builder.Services.AddRateLimiter(options =>
@@ -152,6 +156,7 @@ app.UseRateLimiter();
 app.UseCors("widget");
 app.UseStaticFiles();
 app.MapFallbackToFile("index.html");
+app.UseForwardedHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
 
