@@ -64,7 +64,10 @@ public class DocumentIngestionWorker : BackgroundService
                 {
                     // using var pdf = PdfDocument.Open(doc.StoragePath);
                     using var pdfStream = await _storage.ReadAsync(doc.StoragePath, ct);
-                    using var pdf = PdfDocument.Open(pdfStream);
+                    using var ms = new MemoryStream();
+                    await pdfStream.CopyToAsync(ms, ct);
+                    ms.Position = 0;
+                    using var pdf = PdfDocument.Open(ms);
                     var sb = new StringBuilder();
                     foreach (var page in pdf.GetPages())
                         sb.AppendLine(page.Text);
