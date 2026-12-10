@@ -1,7 +1,7 @@
 (function () {
     const script = document.currentScript;
     const apiKey = script.getAttribute('data-key');
-    const apiUrl = script.getAttribute('data-url') || 'http://localhost:5088';
+    const apiUrl = script.getAttribute('data-url') || new URL(script.src, location.href).origin;
 
     if (!apiKey) return;
 
