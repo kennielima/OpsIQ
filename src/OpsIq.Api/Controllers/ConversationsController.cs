@@ -38,6 +38,7 @@ public class ConversationsController : ControllerBase
 
         var allMessages = await _context.Messages
             .Where(m => convIds.Contains(m.ConversationId))
+            .OrderBy(m => m.CreatedAt)
             .ToListAsync();
 
         var assistantMsgIds = allMessages
@@ -53,16 +54,19 @@ public class ConversationsController : ControllerBase
 
         var results = conversations.Select(conv =>
         {
-            var userMsg = allMessages.FirstOrDefault(m => m.ConversationId == conv.Id && m.Role == MessageRole.User);
-            var assistantMsg = allMessages.FirstOrDefault(m => m.ConversationId == conv.Id && m.Role == MessageRole.Assistant);
-            var count = assistantMsg != null && citationCounts.TryGetValue(assistantMsg.Id, out var n) ? n : 0;
+            var convMessages = allMessages.Where(m => m.ConversationId == conv.Id).ToList();
+            var latestUserMsg = convMessages.LastOrDefault(m => m.Role == MessageRole.User);
+            var assistantMsgs = convMessages.Where(m => m.Role == MessageRole.Assistant).ToList();
+            var totalCitations = assistantMsgs.Sum(m => citationCounts.TryGetValue(m.Id, out var n) ? n : 0);
+            var anyAnswerFound = assistantMsgs.Any(m =>
+                RagService.IsAnswerFound(m.Content, citationCounts.TryGetValue(m.Id, out var n) ? n : 0));
 
             return new
             {
                 id = conv.Id,
-                question = userMsg?.Content ?? "",
-                answerFound = RagService.IsAnswerFound(assistantMsg?.Content, count),
-                citationCount = count,
+                question = latestUserMsg?.Content ?? "",
+                answerFound = anyAnswerFound,
+                citationCount = totalCitations,
                 createdAt = conv.StartedAt,
             };
         });
@@ -87,6 +91,7 @@ public class ConversationsController : ControllerBase
 
         var allMessages = await _context.Messages
             .Where(m => convIds.Contains(m.ConversationId))
+            .OrderBy(m => m.CreatedAt)
             .ToListAsync();
 
         var assistantMsgIds = allMessages
@@ -102,16 +107,19 @@ public class ConversationsController : ControllerBase
 
         var results = widgetConversations.Select(conv =>
         {
-            var userMsg = allMessages.FirstOrDefault(m => m.ConversationId == conv.Id && m.Role == MessageRole.User);
-            var assistantMsg = allMessages.FirstOrDefault(m => m.ConversationId == conv.Id && m.Role == MessageRole.Assistant);
-            var count = assistantMsg != null && citationCounts.TryGetValue(assistantMsg.Id, out var n) ? n : 0;
+            var convMessages = allMessages.Where(m => m.ConversationId == conv.Id).ToList();
+            var latestUserMsg = convMessages.LastOrDefault(m => m.Role == MessageRole.User);
+            var assistantMsgs = convMessages.Where(m => m.Role == MessageRole.Assistant).ToList();
+            var totalCitations = assistantMsgs.Sum(m => citationCounts.TryGetValue(m.Id, out var n) ? n : 0);
+            var anyAnswerFound = assistantMsgs.Any(m =>
+                RagService.IsAnswerFound(m.Content, citationCounts.TryGetValue(m.Id, out var n) ? n : 0));
 
             return new
             {
                 id = conv.Id,
-                question = userMsg?.Content ?? "",
-                answerFound = RagService.IsAnswerFound(assistantMsg?.Content, count),
-                citationCount = count,
+                question = latestUserMsg?.Content ?? "",
+                answerFound = anyAnswerFound,
+                citationCount = totalCitations,
                 createdAt = conv.StartedAt,
             };
         });
