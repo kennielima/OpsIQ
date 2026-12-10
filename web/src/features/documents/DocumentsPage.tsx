@@ -32,17 +32,19 @@ export function DocumentsPage() {
   const { mutate: upload, isPending: uploading } = useMutation({
     mutationFn: ({ file, vis }: { file: File; vis: DocumentVisibility }) => documentsApi.upload(file, vis),
     onSuccess: () => { setUploadError(null); qc.invalidateQueries({ queryKey: queryKeys.documents.all() }) },
-    onError: () => setUploadError('Upload failed. Please try again.'),
+    onError: err => setUploadError(err.message),
   })
 
   const { mutate: updateVis } = useMutation({
     mutationFn: ({ id, visibility }: { id: string; visibility: DocumentVisibility }) => documentsApi.updateVisibility(id, visibility),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.documents.all() }),
+    onError: err => setUploadError(err.message),
   })
 
   const { mutate: remove, isPending: deleting } = useMutation({
     mutationFn: documentsApi.remove,
     onSuccess: () => { setDeleteTarget(null); qc.invalidateQueries({ queryKey: queryKeys.documents.all() }) },
+    onError: err => { setDeleteTarget(null); setUploadError(err.message) },
   })
 
   function validate(file: File) {

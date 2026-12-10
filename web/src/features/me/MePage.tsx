@@ -101,7 +101,7 @@ function ChangePasswordCard() {
   const { mutate, isPending } = useMutation({
     mutationFn: authApi.resetPassword,
     onSuccess: () => { setSuccess(true); setErrorMsg(null); reset(); setTimeout(() => setSuccess(false), 3000) },
-    onError: () => setErrorMsg('Current password is incorrect or the request failed.'),
+    onError: err => setErrorMsg(err.message),
   })
 
   return (

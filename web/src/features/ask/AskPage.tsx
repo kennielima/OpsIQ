@@ -19,7 +19,8 @@ const MAX_CHARS = 500
 type Message = {
   question: string
   result: QueryResponse | null
-  status: 'loading' | 'answer' | 'noanswer' | 'ratelimit'
+  status: 'loading' | 'answer' | 'noanswer' | 'ratelimit' | 'error'
+  error?: string
 }
 
 export function AskPage() {
@@ -70,7 +71,7 @@ export function AskPage() {
     onError: err => {
       setMessages(prev => prev.map((m, i) =>
         i === prev.length - 1
-          ? { ...m, status: err instanceof HttpError && err.status === 429 ? 'ratelimit' : 'noanswer' }
+          ? { ...m, status: err instanceof HttpError && err.status === 429 ? 'ratelimit' : 'error', error: err.message }
           : m
       ))
     },
@@ -197,6 +198,14 @@ function ChatMessage({ msg }: { msg: Message }) {
         <div className="card p-5 shadow-[0_1px_4px_rgba(16,24,40,.10),_0_1px_2px_rgba(16,24,40,.06)]">
           <AlertBox icon={<Timer size={20} strokeWidth={2} />} title="Too many requests. Try again in a minute.">
             You've sent several questions in a short time. Nothing was lost.
+          </AlertBox>
+        </div>
+      )}
+
+      {msg.status === 'error' && (
+        <div className="card p-5 shadow-[0_1px_4px_rgba(16,24,40,.10),_0_1px_2px_rgba(16,24,40,.06)]">
+          <AlertBox icon={<AlertTriangle size={20} strokeWidth={2} />} title="Something went wrong">
+            <p>{msg.error ?? 'The request failed. Try again.'}</p>
           </AlertBox>
         </div>
       )}

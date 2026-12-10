@@ -1,5 +1,5 @@
 import { env } from '../env'
-import { apiClient, HttpError } from './client'
+import { apiClient, HttpError, readErrorMessage } from './client'
 import type { Document, DocumentStatus, DocumentVisibility } from '../types/api'
 
 function mapStatus(n: number): DocumentStatus {
@@ -35,7 +35,7 @@ export const documentsApi = {
       credentials: 'include',
       body: formData,
     })
-    if (!res.ok) throw new HttpError(res.status, `Upload failed (${res.status})`)
+    if (!res.ok) throw new HttpError(res.status, await readErrorMessage(res))
     return res.json().then(normalize)
   },
 
@@ -48,7 +48,7 @@ export const documentsApi = {
       credentials: 'include',
       body: formData,
     })
-    if (!res.ok) throw new HttpError(res.status, `Update failed (${res.status})`)
+    if (!res.ok) throw new HttpError(res.status, await readErrorMessage(res))
     return res.json().then(normalize)
   },
 

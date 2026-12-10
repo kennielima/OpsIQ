@@ -36,11 +36,12 @@ export function SettingsPage() {
   )
 }
 
-function SectionCard({ icon, title, desc, action, children }: {
+function SectionCard({ icon, title, desc, action, error, children }: {
   icon: React.ReactNode
   title: string
   desc: string
   action?: React.ReactNode
+  error?: Error | null
   children: React.ReactNode
 }) {
   return (
@@ -55,7 +56,10 @@ function SectionCard({ icon, title, desc, action, children }: {
         </div>
         {action}
       </div>
-      <div className="mt-[18px]">{children}</div>
+      <div className="mt-[18px]">
+        {error && <p className="text-[13px] text-fail-ink bg-fail-bg px-3 py-2 rounded-sm mb-3">{error.message}</p>}
+        {children}
+      </div>
     </div>
   )
 }
@@ -71,11 +75,11 @@ function WidgetKeysSection({ onKeyCreated }: { onKeyCreated: (k: CreateWidgetKey
   const activeKeys = keys.filter(k => k.status === 'Active')
   const revokedKeys = keys.filter(k => k.status === 'Revoked').slice(0, 10)
   const visibleKeys = showRevoked ? [...activeKeys, ...revokedKeys] : activeKeys
-  const { mutate: createKey, isPending } = useMutation({
+  const { mutate: createKey, isPending, error: createKeyError } = useMutation({
     mutationFn: settingsApi.createWidgetKey,
     onSuccess: data => { onKeyCreated(data); qc.invalidateQueries({ queryKey: queryKeys.settings.widgetKeys() }) },
   })
-  const { mutate: revokeKey, isPending: isRevoking } = useMutation({
+  const { mutate: revokeKey, isPending: isRevoking, error: revokeKeyError } = useMutation({
     mutationFn: settingsApi.revokeWidgetKey,
     onSuccess: () => { qc.invalidateQueries({ queryKey: queryKeys.settings.widgetKeys() }); setRevokingId(null) },
   })
@@ -84,6 +88,7 @@ function WidgetKeysSection({ onKeyCreated }: { onKeyCreated: (k: CreateWidgetKey
     <SectionCard
       icon={<Key size={18} strokeWidth={1.75} />}
       title="Widget keys"
+      error={createKeyError ?? revokeKeyError}
       desc="Publishable keys let your website widget ask questions against your Public documents. A new key is shown in full once, store it when you create it."
       action={<button onClick={() => createKey()} disabled={isPending} className="btn btn-primary btn-sm"><Plus size={16} strokeWidth={1.75} />Create key</button>}
     >
@@ -156,7 +161,7 @@ function AllowedOriginsSection() {
   const [removingOrigin, setRemovingOrigin] = useState<string | null>(null)
   const { data: origins = [] } = useQuery({ queryKey: queryKeys.settings.origins(), queryFn: settingsApi.listAllowedOrigins })
   const { register, handleSubmit, reset, formState: { errors } } = useForm<AddOriginInput>({ resolver: zodResolver(addOriginSchema) })
-  const { mutate: setOrigins, isPending } = useMutation({
+  const { mutate: setOrigins, isPending, error: originsError } = useMutation({
     mutationFn: settingsApi.setAllowedOrigins,
     onSuccess: () => { qc.invalidateQueries({ queryKey: queryKeys.settings.origins() }); setRemovingOrigin(null) },
   })
@@ -168,7 +173,7 @@ function AllowedOriginsSection() {
   }
 
   return (
-    <SectionCard icon={<Link size={18} strokeWidth={1.75} />} title="Allowed origins" desc="The widget only runs on these domains. Requests from other origins are rejected.">
+    <SectionCard icon={<Link size={18} strokeWidth={1.75} />} title="Allowed origins" error={originsError} desc="The widget only runs on these domains. Requests from other origins are rejected.">
       <form onSubmit={handleSubmit(add)} className="flex gap-[10px] mb-[6px]">
         <input className="inp font-mono text-[13px] max-w-[420px]" placeholder="https://help.yourcompany.com" {...register('origin')} />
         <button type="submit" disabled={isPending} className="btn btn-secondary btn-sm"><Plus size={16} strokeWidth={1.75} />Add origin</button>
@@ -241,21 +246,21 @@ function TeamSection() {
   const teamTableRef = useRef<HTMLDivElement>(null)
   const { data: members = [] } = useQuery({ queryKey: queryKeys.settings.team(), queryFn: settingsApi.listTeamMembers })
   const { register, handleSubmit, reset, formState: { errors } } = useForm<AddTeamMemberInput>({ resolver: zodResolver(addTeamMemberSchema) })
-  const { mutate: addMember, isPending } = useMutation({
+  const { mutate: addMember, isPending, error: addMemberError } = useMutation({
     mutationFn: settingsApi.addTeamMember,
     onSuccess: () => { reset(); qc.invalidateQueries({ queryKey: queryKeys.settings.team() }) },
   })
-  const { mutate: removeMember, isPending: isRemoving } = useMutation({
+  const { mutate: removeMember, isPending: isRemoving, error: removeMemberError } = useMutation({
     mutationFn: settingsApi.removeTeamMember,
     onSuccess: () => { qc.invalidateQueries({ queryKey: queryKeys.settings.team() }); setRemovingMember(null) },
   })
-  const { mutate: updateRole, isPending: isUpdatingRole } = useMutation({
+  const { mutate: updateRole, isPending: isUpdatingRole, error: updateRoleError } = useMutation({
     mutationFn: ({ id, role }: { id: string; role: 'Admin' | 'Staff' }) => settingsApi.updateMemberRole(id, role),
     onSuccess: () => { qc.invalidateQueries({ queryKey: queryKeys.settings.team() }); setEditingMember(null) },
   })
 
   return (
-    <SectionCard icon={<Users size={18} strokeWidth={1.75} />} title="Team" desc="Add teammates to this workspace. Admins manage settings; staff can ask questions and manage documents.">
+    <SectionCard icon={<Users size={18} strokeWidth={1.75} />} title="Team" error={addMemberError ?? removeMemberError ?? updateRoleError} desc="Add teammates to this workspace. Admins manage settings; staff can ask questions and manage documents.">
       <form onSubmit={handleSubmit(d => addMember(d))}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-[14px] max-w-[620px]">
           <div className="field">

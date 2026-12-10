@@ -24,9 +24,9 @@ export function LoginPage() {
     },
     onError: (err) => {
       const message =
-        err instanceof HttpError && (err.status === 401 || err.status === 400)
+        err instanceof HttpError && err.status === 401
           ? 'Email or password is incorrect. Try again.'
-          : 'Something went wrong. Please try again.'
+          : err.message || 'Something went wrong. Please try again.'
       setError('root', { message })
     },
   })

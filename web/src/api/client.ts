@@ -1,5 +1,4 @@
 import { env } from '../env'
-import type { ApiError } from '../types/api'
 
 export class HttpError extends Error {
   readonly status: number
@@ -9,6 +8,37 @@ export class HttpError extends Error {
     this.name = 'HttpError'
     this.status = status
   }
+}
+
+/** Turns any ASP.NET error body (plain string, string[], ProblemDetails, { message }) into one readable message. */
+export async function readErrorMessage(response: Response): Promise<string> {
+  const fallback = `Request failed (${response.status})`
+  let text = ''
+  try { text = await response.text() } catch { return fallback }
+  if (!text.trim()) return fallback
+
+  let body: unknown
+  try { body = JSON.parse(text) } catch { return text.trim() }
+
+  const fromValue = (v: unknown): string[] => {
+    if (typeof v === 'string') return [v]
+    if (Array.isArray(v)) return v.flatMap(fromValue)
+    if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>
+      if (o.errors && typeof o.errors === 'object') {
+        const nested = fromValue(Array.isArray(o.errors) ? o.errors : Object.values(o.errors))
+        if (nested.length) return nested
+      }
+      if (typeof o.message === 'string') return [o.message]
+      if (typeof o.description === 'string') return [o.description]
+      if (typeof o.detail === 'string') return [o.detail]
+      if (typeof o.title === 'string') return [o.title]
+    }
+    return []
+  }
+
+  const messages = [...new Set(fromValue(body))]
+  return messages.length ? messages.join(' ') : fallback
 }
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
@@ -41,18 +71,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     window.location.replace('/login')
     throw new HttpError(401, 'Unauthorized')
   }
-  if (response.status === 403) throw new HttpError(403, 'Forbidden')
   if (response.status === 429) throw new HttpError(429, 'Too many requests, try again shortly.')
 
   if (!response.ok) {
-    let message = `Request failed (${response.status})`
-    try {
-      const err: ApiError = await response.json()
-      if (err.message) message = err.message
-    } catch {
-      // keep generic message
-    }
-    throw new HttpError(response.status, message)
+    const message = await readErrorMessage(response)
+    throw new HttpError(
+      response.status,
+      response.status === 403 && message.startsWith('Request failed') ? "You don't have permission to do that." : message,
+    )
   }
 
   if (response.status === 204) return undefined as T
