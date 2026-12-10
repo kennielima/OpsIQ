@@ -18,7 +18,18 @@ export interface CreateTenantResponse {
   role: string
 }
 
+export interface TenantSummary {
+  id: string
+  name: string
+  slug: string
+  createdAt: string
+  adminEmail: string | null
+  userCount: number
+  documentCount: number
+}
+
 export const tenantsApi = {
+  list: () => apiClient.get<TenantSummary[]>('/tenants'),
   create: (body: CreateTenantInput) =>
     apiClient.post<CreateTenantResponse>('/tenants', body),
 }

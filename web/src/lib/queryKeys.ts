@@ -10,6 +10,9 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.conversations.all(), id] as const,
     customers: () => [...queryKeys.conversations.all(), 'customers'] as const,
   },
+  tenants: {
+    list: () => ['tenants', 'list'] as const,
+  },
   settings: {
     widgetKeys: () => ['settings', 'widget-keys'] as const,
     origins: () => ['settings', 'origins'] as const,

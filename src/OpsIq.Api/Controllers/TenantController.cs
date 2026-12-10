@@ -23,6 +23,32 @@ public class TenantsController : ControllerBase
         _context = context;
     }
 
+    [HttpGet]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> ListTenants()
+    {
+        var tenants = await _context.Tenants
+            .OrderByDescending(t => t.CreatedAt)
+            .Select(t => new
+            {
+                id = t.Id,
+                name = t.Name,
+                slug = t.Slug,
+                createdAt = t.CreatedAt,
+                adminEmail = _context.Users
+                    .Where(u => u.TenantId == t.Id && u.Role == UserRole.TenantAdmin)
+                    .OrderBy(u => u.Email)
+                    .Select(u => u.Email)
+                    .FirstOrDefault(),
+                userCount = _context.Users.Count(u => u.TenantId == t.Id),
+                documentCount = _context.Documents.IgnoreQueryFilters()
+                    .Count(d => d.TenantId == t.Id && !d.IsDeleted),
+            })
+            .ToListAsync();
+
+        return Ok(tenants);
+    }
+
     [HttpPost]
     [Authorize(Roles = "SuperAdmin")]
     public async Task<IActionResult> CreateTenant([FromBody] CreateTenantDto createTenantDto)

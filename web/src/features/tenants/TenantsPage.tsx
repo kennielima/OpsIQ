@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Plus, Building2, CheckCircle } from 'lucide-react'
-import { tenantsApi, type CreateTenantResponse } from '../../api/tenants'
+import { tenantsApi } from '../../api/tenants'
+import { queryKeys } from '../../lib/queryKeys'
 
 const schema = z.object({
   tenantName: z.string().min(1, 'Name is required'),
@@ -20,7 +21,11 @@ const schema = z.object({
 type FormInput = z.infer<typeof schema>
 
 export function TenantsPage() {
-  const [created, setCreated] = useState<CreateTenantResponse[]>([])
+  const qc = useQueryClient()
+  const { data: tenants = [], isLoading, error: listError } = useQuery({
+    queryKey: queryKeys.tenants.list(),
+    queryFn: tenantsApi.list,
+  })
   const [successName, setSuccessName] = useState<string | null>(null)
 
   useEffect(() => {
@@ -36,7 +41,7 @@ export function TenantsPage() {
   const { mutate, isPending, error } = useMutation({
     mutationFn: tenantsApi.create,
     onSuccess: data => {
-      setCreated(prev => [data, ...prev])
+      qc.invalidateQueries({ queryKey: queryKeys.tenants.list() })
       setSuccessName(data.name)
       reset()
     },
@@ -115,36 +120,45 @@ export function TenantsPage() {
           </form>
         </div>
 
-        {/* Created list */}
-        {created.length > 0 && (
-          <div className="card p-[22px]">
-            <h2 className="text-card-heading flex items-center gap-[9px] mb-[18px]">
-              <span className="text-ink-2"><Building2 size={18} strokeWidth={1.75} /></span>
-              Created this session
-            </h2>
-            <div className="border border-line rounded bg-card shadow-[0_1px_4px_rgba(16,24,40,.15),_0_1px_2px_rgba(16,24,40,.09)]">
+        {/* All tenants */}
+        <div className="card p-[22px]">
+          <h2 className="text-card-heading flex items-center gap-[9px] mb-[18px]">
+            <span className="text-ink-2"><Building2 size={18} strokeWidth={1.75} /></span>
+            All tenants{tenants.length > 0 && <span className="text-ink-2 font-normal">· {tenants.length}</span>}
+          </h2>
+          {isLoading && <p className="text-[13px] text-ink-2">Loading…</p>}
+          {listError && <p className="text-[13px] text-fail-ink">Couldn't load tenants: {listError.message}</p>}
+          {!isLoading && !listError && tenants.length === 0 && (
+            <p className="text-[13px] text-ink-2">No tenants yet. Create one above.</p>
+          )}
+          {tenants.length > 0 && (
+            <div className="border border-line rounded bg-card overflow-x-auto shadow-[0_1px_4px_rgba(16,24,40,.15),_0_1px_2px_rgba(16,24,40,.09)]">
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    {['Name', 'Slug', 'Admin email', 'Tenant ID'].map(h => (
+                    {['Name', 'Slug', 'Admin email', 'Users', 'Documents', 'Created'].map(h => (
                       <th key={h} className="text-left px-4 py-3 text-[11.5px] font-semibold tracking-[0.05em] uppercase text-ink-2 border-b border-line bg-[#FAFBFC]">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {created.map(t => (
-                    <tr key={t.tenantId} className="border-b border-line-soft last:border-b-0 hover:bg-[#FAFBFC]">
+                  {tenants.map(t => (
+                    <tr key={t.id} className="border-b border-line-soft last:border-b-0 hover:bg-[#FAFBFC]">
                       <td className="px-4 py-3 text-[13.5px] font-semibold text-ink">{t.name}</td>
                       <td className="px-4 py-3 font-mono text-[13px] text-ink-2">{t.slug}</td>
-                      <td className="px-4 py-3 text-[13px] text-ink-2">{t.adminEmail}</td>
-                      <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{t.tenantId}</td>
+                      <td className="px-4 py-3 text-[13px] text-ink-2">{t.adminEmail ?? '—'}</td>
+                      <td className="px-4 py-3 text-[13px] text-ink-2 tabular-nums">{t.userCount}</td>
+                      <td className="px-4 py-3 text-[13px] text-ink-2 tabular-nums">{t.documentCount}</td>
+                      <td className="px-4 py-3 text-[13px] text-ink-2">
+                        {new Date(t.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   )
