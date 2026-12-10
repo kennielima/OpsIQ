@@ -5,7 +5,7 @@
 
     if (!apiKey) return;
 
-    const sessionId = crypto.randomUUID();
+    const sessionId = crypto.randomUUID?.() ?? `s_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
     const host = document.createElement('div');
     document.body.appendChild(host);
