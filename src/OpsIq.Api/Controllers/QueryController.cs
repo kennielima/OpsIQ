@@ -113,7 +113,7 @@ public class QueryController : ControllerBase
         return Ok(new
         {
             conversationId = conversation.Id,
-            answerFound = ragResult.chunks.Length > 0 || !ragResult.answer.StartsWith("I don't have information"),
+            answerFound = RagService.IsAnswerFound(ragResult.answer, ragResult.chunks.Length),
             answer = ragResult.answer,
             citations = ragResult.chunks.Select((c, i) => new
             {

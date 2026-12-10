@@ -6,6 +6,11 @@ namespace OpsIq.Core.Retrieval;
 
 public class RagService
 {
+    public const string NoAnswerText = "I don't have information on that in the documents.";
+
+    public static bool IsAnswerFound(string? answer, int citationCount) =>
+        citationCount > 0 || (!string.IsNullOrEmpty(answer) && answer != NoAnswerText);
+
     private readonly ICompletionClient _completion;
     private readonly IVectorSearchStore _vectorSearch;
     private readonly ILogger<RagService> _logger;
@@ -29,7 +34,7 @@ public class RagService
         var chunks = await _vectorSearch.VectorSearch(question, tenantId, publicOnly);
         _logger.LogInformation("Chunk scores: {Scores}", string.Join(", ", chunks.Select(c => $"{c.Score:F4}")));
         if (chunks.Length == 0 || chunks[0].Score > 0.70f)
-            return ("I don't have information on that in the documents.", []);
+            return (NoAnswerText, []);
 
         var validChunks = chunks.Where(c => c.Score <= 0.70f).ToArray();
         var chunkText = string.Join("\n---\n", validChunks.Select(c => c.Chunk.Content));

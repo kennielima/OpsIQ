@@ -62,16 +62,24 @@ public class DocumentIngestionWorker : BackgroundService
                 string text;
                 if (ext == ".pdf")
                 {
-                    // using var pdf = PdfDocument.Open(doc.StoragePath);
-                    using var pdfStream = await _storage.ReadAsync(doc.StoragePath, ct);
-                    using var ms = new MemoryStream();
-                    await pdfStream.CopyToAsync(ms, ct);
-                    ms.Position = 0;
-                    using var pdf = PdfDocument.Open(ms);
-                    var sb = new StringBuilder();
-                    foreach (var page in pdf.GetPages())
-                        sb.AppendLine(page.Text);
-                    text = sb.ToString();
+                    var tempPath = Path.GetTempFileName();
+                    try
+                    {
+                        await using (var pdfStream = await _storage.ReadAsync(doc.StoragePath, ct))
+                        await using (var fileStream = File.Create(tempPath))
+                        {
+                            await pdfStream.CopyToAsync(fileStream, ct);
+                        }
+                        using var pdf = PdfDocument.Open(tempPath);
+                        var sb = new StringBuilder();
+                        foreach (var page in pdf.GetPages())
+                            sb.AppendLine(page.Text);
+                        text = sb.ToString();
+                    }
+                    finally
+                    {
+                        if (File.Exists(tempPath)) File.Delete(tempPath);
+                    }
                 }
                 else
                 {

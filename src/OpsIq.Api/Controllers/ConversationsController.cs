@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OpsIq.Core.Entities;
+using OpsIq.Core.Retrieval;
 using OpsIq.Infrastructure.Data;
 
 namespace OpsIq.Controllers;
@@ -60,7 +61,7 @@ public class ConversationsController : ControllerBase
             {
                 id = conv.Id,
                 question = userMsg?.Content ?? "",
-                answerFound = count > 0,
+                answerFound = RagService.IsAnswerFound(assistantMsg?.Content, count),
                 citationCount = count,
                 createdAt = conv.StartedAt,
             };
@@ -109,7 +110,7 @@ public class ConversationsController : ControllerBase
             {
                 id = conv.Id,
                 question = userMsg?.Content ?? "",
-                answerFound = count > 0,
+                answerFound = RagService.IsAnswerFound(assistantMsg?.Content, count),
                 citationCount = count,
                 createdAt = conv.StartedAt,
             };
@@ -189,7 +190,7 @@ public class ConversationsController : ControllerBase
             {
                 question = userMsg.Content,
                 answer = assistantMsg?.Content ?? "",
-                answerFound = citations.Count > 0,
+                answerFound = RagService.IsAnswerFound(assistantMsg?.Content, citations.Count),
                 citationCount = citations.Count,
                 createdAt = userMsg.CreatedAt,
                 citations,

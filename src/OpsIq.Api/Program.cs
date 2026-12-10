@@ -22,11 +22,13 @@ using OpsIq.Api.Filters;
 using OpsIq.Core.Abstractions;
 using OpsIq.Core.Storage;
 using OpsIq.Infrastructure.FileStorage;
+using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddScoped<QueryService>();
+builder.Services.Configure<FormOptions>(o => o.MultipartBodyLengthLimit = 11 * 1024 * 1024);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

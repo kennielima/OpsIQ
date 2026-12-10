@@ -11,6 +11,8 @@ namespace OpsIq.Api.Controllers;
 [Route("api/[controller]")]
 public class DocumentsController : ControllerBase
 {
+    private const long MaxFileSize = 10 * 1024 * 1024;
+
     private readonly AppDbContext _context;
     private readonly UserManager<AppUser> _userManager;
     private readonly IFileStorage _storage;
@@ -28,6 +30,7 @@ public class DocumentsController : ControllerBase
         var tenantId = User.FindFirst("TenantId")?.Value;
         if (string.IsNullOrEmpty(tenantId)) return BadRequest("No tenant");
         if (file == null || file.Length == 0) return BadRequest("No file");
+        if (file.Length > MaxFileSize) return BadRequest("File too large (max 10MB)");
 
         var allowedExtensions = new[] { ".pdf", ".md", ".txt" };
         var extension = Path.GetExtension(file.FileName)?.ToLowerInvariant();
